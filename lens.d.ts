@@ -1,9 +1,9 @@
 export interface GlassLensOptions {
-  /** Width in CSS px of the curved convex meniscus border zone (default: 20). */
+  /** Width in CSS px of the curved convex meniscus border zone (default: 24). */
   bevelPx?: number;
-  /** Peak SVG feDisplacementMap refraction scale (default: 38). */
+  /** Peak SVG feDisplacementMap refraction scale (default: 0; set > 0 to enable Chromium SDF bend). */
   refractScale?: number;
-  /** Fractional RGB chromatic dispersion split around green (default: 0.16). */
+  /** Fractional RGB chromatic dispersion split around green (default: 0). */
   dispersion?: number;
   /** Glass index of refraction for Snell's law (default: 1.52). */
   ior?: number;

@@ -1,0 +1,1523 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herdrup Before vs After — Live @themartianapp/glass CSS Tuner</title>
+  <style>
+    /* ========================================================================
+       1. Exact Herdrup Design Tokens (from jerryfane/herdrup-desktop src/tokens.css)
+       ======================================================================== */
+    :root {
+      color-scheme: dark;
+      --color-brand: #7a6ff0;
+      --color-ground: #13162a;
+      --color-ground-machine: #0b0d1c;
+      --color-hairline: #2e3358;
+      --color-hairline-quiet: #232742;
+      --color-highlight: #2e3358;
+      --color-on-accent: #ffffff;
+      --color-surface: #1d2038;
+      --color-surface-raised: #262a45;
+      --color-text: #eef0f7;
+      --color-text-dim: #99a0bc;
+      --color-text-faint: #666d91;
+      --status-died: #e2584e;
+      --status-done: #5fb37f;
+      --status-waiting: #e9a63c;
+      --status-working: #5b9be8;
+      --system-red: #ff453a;
+      --font-app: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --font-machine: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+      /* Legacy Herdrup flat placeholder fill (untouched by sliders so Before stays exact) */
+      --legacy-glass-fill: color-mix(in srgb, var(--color-on-accent) 5%, var(--color-surface-raised));
+
+      /* Live-tunable Herdrup token binding for @themartianapp/glass */
+      --glass-base-mix: 10%;
+      --glass-base: color-mix(in srgb, var(--color-on-accent) var(--glass-base-mix), var(--color-surface-raised));
+    }
+
+    /* ========================================================================
+       2. Exact @themartianapp/glass v0.1.0 CSS (parameterized for live tuning)
+       ======================================================================== */
+    @layer glass {
+      :root {
+        --glass-blur: 3.8px;
+        --glass-saturate: 160%;
+        --glass-brightness: 1.07;
+        --glass-tint: var(--color-brand, #7a6ff0);
+        --glass-alpha: 38%;
+        --glass-rim-strength: 0.92;
+        --glass-rim-width: 1.35px;
+        --glass-outer-hairline: rgba(0, 0, 0, 0.80);
+        --glass-rim-peak: rgba(226, 232, 255, 0.48);
+        --glass-rim-strong: rgba(212, 220, 252, 0.36);
+        --glass-rim-soft: rgba(190, 202, 240, 0.12);
+        --glass-bevel-top: rgba(220, 228, 255, 0.20);
+        --glass-bevel-bottom: rgba(214, 222, 255, 0.22);
+        --glass-bevel-ambient: rgba(190, 202, 245, 0.06);
+        --glass-sheen-top: rgba(225, 232, 255, 0.08);
+        --glass-sheen-bottom: rgba(220, 228, 255, 0.07);
+        --glass-shadow:
+          0 14px 34px -10px rgba(3, 5, 16, 0.65),
+          0 3px 10px -2px rgba(3, 5, 16, 0.44);
+        --glass-ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --glass-duration: 180ms;
+      }
+
+      .glass {
+        --_glass-fill: color-mix(in srgb, var(--glass-base) var(--glass-alpha), transparent);
+        --_glass-blur: var(--glass-blur);
+        position: relative;
+        isolation: isolate;
+        background:
+          linear-gradient(
+            180deg,
+            var(--glass-sheen-top) 0%,
+            rgba(225, 232, 255, 0.015) 26%,
+            rgba(10, 13, 28, 0.04) 55%,
+            var(--glass-sheen-bottom) 100%
+          ),
+          var(--_glass-fill);
+        -webkit-backdrop-filter:
+          blur(var(--_glass-blur))
+          saturate(var(--glass-saturate))
+          brightness(var(--glass-brightness));
+        backdrop-filter:
+          blur(var(--_glass-blur))
+          saturate(var(--glass-saturate))
+          brightness(var(--glass-brightness));
+        box-shadow:
+          0 0 0 1px var(--glass-outer-hairline),
+          inset 0 0 0 1px rgba(220, 228, 255, 0.07),
+          inset 0 1.5px 3px var(--glass-bevel-top),
+          inset 0 -2px 4px var(--glass-bevel-bottom),
+          inset 0 3px 5px -2px rgba(230, 236, 255, 0.12),
+          inset 0 -3px 6px -2px rgba(225, 232, 255, 0.15),
+          inset 0 0 11px var(--glass-bevel-ambient),
+          var(--glass-shadow);
+        border: 0;
+      }
+
+      .glass[data-glass-lens-active="true"] {
+        backdrop-filter:
+          var(--glass-lens-url)
+          blur(var(--_glass-blur))
+          saturate(var(--glass-saturate))
+          brightness(var(--glass-brightness));
+      }
+
+      .glass::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: var(--glass-rim-width);
+        pointer-events: none;
+        z-index: 4;
+        opacity: var(--glass-rim-strength);
+        background:
+          conic-gradient(
+            from 0deg at 50% 50%,
+            var(--glass-rim-peak) 0deg,
+            var(--glass-rim-strong) 42deg,
+            var(--glass-rim-soft) 88deg,
+            var(--glass-rim-strong) 138deg,
+            var(--glass-rim-peak) 184deg,
+            var(--glass-rim-strong) 226deg,
+            var(--glass-rim-soft) 272deg,
+            var(--glass-rim-peak) 318deg,
+            var(--glass-rim-peak) 360deg
+          );
+        -webkit-mask:
+          linear-gradient(#fff 0 0) content-box,
+          linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+          linear-gradient(#fff 0 0) content-box,
+          linear-gradient(#fff 0 0);
+        mask-composite: exclude;
+      }
+
+      .glass-pill { border-radius: 9999px; }
+    }
+
+    /* ========================================================================
+       3. Page Chrome & Sticky Live CSS Tuner Drawer
+       ======================================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #090b17;
+      color: var(--color-text);
+      font-family: var(--font-app);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--color-ground);
+      border: 1px solid var(--color-hairline);
+    }
+    .title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--color-brand);
+      box-shadow: 0 0 10px rgba(122, 111, 240, 0.7);
+    }
+    .topbar h1 { margin: 0; font-size: 15px; font-weight: 650; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: rgba(95, 179, 127, 0.14); color: #79d89c;
+      border: 1px solid rgba(95, 179, 127, 0.32);
+    }
+    .badge.webkit {
+      background: rgba(233, 166, 60, 0.14); color: #f4be64;
+      border-color: rgba(233, 166, 60, 0.34);
+    }
+    .topbar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .seg {
+      display: inline-flex; background: var(--color-ground-machine);
+      border: 1px solid var(--color-hairline); border-radius: 10px; padding: 3px; gap: 2px;
+    }
+    .seg button {
+      border: 0; background: transparent; color: var(--color-text-dim);
+      font: 600 12px var(--font-app); padding: 5px 10px; border-radius: 7px; cursor: pointer;
+    }
+    .seg button.active { background: var(--color-surface-raised); color: var(--color-text); }
+
+    .btn {
+      border: 1px solid var(--color-hairline);
+      background: var(--color-surface);
+      color: var(--color-text);
+      font: 600 12px var(--font-app);
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--color-surface-raised); }
+    .btn.primary {
+      background: var(--color-brand);
+      border-color: #9388ff;
+      color: #ffffff;
+    }
+    .btn.primary:hover { filter: brightness(1.07); }
+
+    /* Sticky Live Glass CSS Tuner */
+    .tuner-sticky {
+      position: sticky;
+      top: 10px;
+      z-index: 60;
+      background: rgba(15, 18, 36, 0.94);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border: 1px solid #353b66;
+      border-radius: 14px;
+      padding: 12px 15px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .tuner-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tuner-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: #eef0f7;
+    }
+    .tuner-title span {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--color-text-dim);
+    }
+    .tuner-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tuner-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+    @media (max-width: 1080px) {
+      .tuner-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .tuner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .tuner-sticky.collapsed .tuner-grid,
+    .tuner-sticky.collapsed .css-drawer {
+      display: none;
+    }
+    .sl {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sl label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 11px;
+      color: var(--color-text-dim);
+      font-weight: 550;
+      gap: 6px;
+    }
+    .sl label strong {
+      color: #ffffff;
+      font-family: var(--font-machine);
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .sl input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--color-brand);
+      cursor: pointer;
+    }
+    .css-drawer {
+      border-top: 1px solid var(--color-hairline-quiet);
+      padding-top: 10px;
+    }
+    .css-drawer[hidden] { display: none; }
+    .css-drawer pre {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0a0c19;
+      border: 1px solid var(--color-hairline);
+      font: 400 11.5px/1.48 var(--font-machine);
+      color: #cfd6f4;
+      overflow-x: auto;
+      max-height: 220px;
+      user-select: all;
+    }
+
+    .section {
+      background: var(--color-ground);
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sec-head {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px;
+    }
+    .sec-head h2 { margin: 0; font-size: 14px; font-weight: 650; }
+    .sec-head p { margin: 0; font-size: 12px; color: var(--color-text-dim); }
+
+    /* ========================================================================
+       4. Full-Window Interactive Before / After Wipe Curtain
+       ======================================================================== */
+    .wipe-wrap {
+      position: relative;
+      height: 520px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--color-hairline);
+      user-select: none;
+      touch-action: none;
+      background: var(--color-ground-machine);
+    }
+    .wipe-layer {
+      position: absolute;
+      inset: 0;
+    }
+    .wipe-layer.after-layer {
+      z-index: 1;
+    }
+    .before-clip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--wipe-pct, 15%);
+      overflow: hidden;
+      z-index: 2;
+    }
+    .before-clip > .before-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--wipe-px-w, 1240px);
+    }
+    .wipe-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--wipe-pct, 15%);
+      width: 2px;
+      background: rgba(238, 240, 247, 0.85);
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.85);
+      z-index: 40;
+      cursor: ew-resize;
+      transform: translateX(-1px);
+    }
+    .wipe-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: #1d2038;
+      border: 1.5px solid rgba(238, 240, 247, 0.85);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+    }
+    .wipe-tag {
+      position: absolute;
+      top: 12px;
+      z-index: 35;
+      font: 600 11px var(--font-machine);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .wipe-tag.before {
+      left: 12px;
+      background: rgba(11, 13, 28, 0.86);
+      border: 1px solid var(--color-hairline);
+      color: var(--color-text-dim);
+    }
+    .wipe-tag.after {
+      right: 12px;
+      background: rgba(122, 111, 240, 0.22);
+      border: 1px solid rgba(122, 111, 240, 0.55);
+      color: #d8d4ff;
+    }
+
+    /* Full Herdrup shell used inside the wipe comparison */
+    .shell {
+      display: grid;
+      grid-template-columns: 348px 1fr;
+      width: 100%;
+      height: 100%;
+    }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      .shell-detail { display: none; }
+    }
+    .shell-sidebar {
+      position: relative;
+      background: var(--color-ground);
+      border-right: 1px solid var(--color-hairline);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .shell-rows {
+      flex: 1;
+      overflow-y: auto;
+      padding: 44px 0 92px;
+      scrollbar-width: none;
+    }
+    .shell-rows::-webkit-scrollbar { display: none; }
+    .agent-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px 13px 20px;
+      border-bottom: 1px solid var(--color-hairline-quiet);
+    }
+    .agent-row.active { background: var(--color-surface); }
+    .av {
+      width: 42px; height: 42px; border-radius: 12px; flex: none;
+      display: grid; place-items: center; font: 700 15px var(--font-app); color: #fff;
+    }
+    .av.g1 { background: linear-gradient(135deg, #4c6ef5, #2e44c4); }
+    .av.g2 { background: linear-gradient(135deg, #ce58a4, #a32e77); }
+    .av.g3 { background: linear-gradient(135deg, #e8923c, #c5622a); }
+    .av.g4 { background: linear-gradient(135deg, #8b79f6, #5b44c9); }
+    .row-lines { min-width: 0; flex: 1; }
+    .row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .row-name { font: 600 15px/1.25 var(--font-app); color: var(--color-text); }
+    .row-age { font: 400 13px var(--font-app); color: var(--color-text-faint); font-variant-numeric: tabular-nums; }
+    .row-prev { font: 400 13.5px/1.3 var(--font-app); color: var(--color-text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    .shell-detail {
+      position: relative;
+      background: var(--color-ground-machine);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .detail-toolbar {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 46px 18px 10px;
+      gap: 12px;
+    }
+    .detail-title strong { display: block; font: 600 16px var(--font-app); }
+    .detail-title span { display: inline-flex; align-items: center; gap: 6px; font: 400 13px var(--font-app); color: var(--color-text-dim); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--status-working); display: inline-block; }
+
+    .detail-body {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      padding: 6px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bubble {
+      max-width: 540px;
+      padding: 12px 15px;
+      border-radius: 14px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-hairline);
+      font: 400 14px/1.45 var(--font-app);
+      color: var(--color-text);
+    }
+    .bubble.mine {
+      align-self: flex-end;
+      background: var(--color-surface-raised);
+    }
+    .bubble code {
+      font-family: var(--font-machine);
+      font-size: 12px;
+      color: #c2bcff;
+    }
+    .gram-card-box {
+      position: relative;
+      height: 156px;
+      border-radius: 14px;
+      background: var(--color-ground);
+      border: 1px solid var(--color-hairline);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .gram-feed-bg {
+      padding: 12px 18px;
+      font: 400 16px/1.55 var(--font-app);
+      color: var(--color-text-dim);
+    }
+    .gram-feed-bg strong { color: var(--color-text); }
+    .gram-feed-bg .ok { color: var(--status-done); font-family: var(--font-machine); font-size: 14px; }
+    .gram-feed-bg .brand { color: #a79eff; font-family: var(--font-machine); font-size: 14px; }
+
+    /* ========================================================================
+       5. Exact BEFORE vs AFTER Component Styles
+       ======================================================================== */
+    .h-tabbar {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      max-width: 320px;
+      margin: 0 auto;
+      height: 62px;
+      padding: 4px;
+      display: flex;
+      border-radius: 999px;
+      z-index: 10;
+    }
+    .h-tabbar.before { background: var(--legacy-glass-fill); }
+    .h-tabbar::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: calc(4px + var(--tab-index, 0) * (100% - 8px) / 3);
+      width: calc((100% - 8px) / 3);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--color-on-accent) 12%, transparent);
+      transition: left 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .h-tab {
+      position: relative; z-index: 1; flex: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; border-radius: 999px; color: var(--color-text-dim); cursor: pointer;
+    }
+    .h-tab.selected { color: var(--color-text); }
+    .h-tab-icon { position: relative; height: 24px; display: flex; align-items: center; }
+    .h-tab-badge {
+      position: absolute; top: -4px; right: -12px;
+      min-width: 18px; height: 18px; padding: 0 5px;
+      display: grid; place-items: center; border-radius: 999px;
+      background: var(--system-red); color: #fff;
+      font: 600 11px/1 var(--font-app); font-variant-numeric: tabular-nums;
+    }
+    .h-tab-label { font: 600 10px/1 var(--font-app); }
+
+    .h-pane-capsule {
+      display: inline-flex; align-items: center; height: 44px; padding: 0 4px; gap: 2px;
+    }
+    .h-pane-capsule.before { background: var(--color-surface-raised); border-radius: 18px; }
+    .h-pane-capsule.after { border-radius: 999px; }
+    .h-icon-btn {
+      position: relative; width: 38px; height: 38px; border: 0; border-radius: 999px;
+      background: transparent; color: var(--color-text);
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .h-icon-btn.dim { color: var(--color-text-dim); }
+    .h-icon-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .h-mini-badge {
+      position: absolute; top: 1px; right: 1px;
+      min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 999px; background: var(--system-red); color: #fff;
+      font: 700 10px/1 var(--font-app); display: grid; place-items: center;
+    }
+
+    .h-gpill {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+      height: 26px; padding: 0 11px;
+      display: inline-flex; align-items: center; gap: 4px;
+      font: 600 13px var(--font-app); color: var(--color-text); z-index: 6;
+    }
+    .h-gpill.before { background: var(--legacy-glass-fill); border: 1px solid var(--color-hairline); border-radius: 999px; }
+    .h-gtrailing {
+      position: absolute; top: 12px; right: 14px;
+      width: 44px; height: 44px;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--color-text); z-index: 6;
+    }
+    .h-gtrailing.before { background: var(--legacy-glass-fill); border: 1px solid var(--color-hairline); border-radius: 999px; }
+    .h-gnew {
+      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+      min-height: 36px; padding: 0 14px;
+      display: inline-flex; align-items: center; gap: 6px;
+      font: 600 14px var(--font-app); color: var(--color-text);
+      border-radius: 999px; z-index: 6; border: 0;
+    }
+    .h-gnew.before { background: var(--color-surface-raised); }
+
+    .h-jump {
+      position: absolute; width: 44px; height: 44px; padding: 0; border-radius: 50%;
+      display: grid; place-items: center; color: var(--color-text); z-index: 8; cursor: pointer;
+    }
+    .h-jump.down { left: 50%; bottom: 16px; transform: translateX(-50%); }
+    .h-jump.up { right: 26px; bottom: 52px; }
+    .h-jump.before {
+      border: 1px solid var(--color-hairline);
+      background: color-mix(in srgb, var(--color-surface-raised) 85%, transparent);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    /* ========================================================================
+       6. Per-Component Side-by-Side Comparison Cards
+       ======================================================================== */
+    .comp-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .comp-card {
+      background: #0e1020; border: 1px solid var(--color-hairline);
+      border-radius: 14px; overflow: hidden;
+    }
+    .comp-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 10px 14px; background: #15192f;
+      border-bottom: 1px solid var(--color-hairline-quiet);
+    }
+    .comp-head strong { font-size: 13px; color: var(--color-text); }
+    .comp-head code {
+      font-family: var(--font-machine); font-size: 11px; color: #b7afff;
+      background: rgba(11, 13, 28, 0.7); padding: 2px 6px; border-radius: 5px;
+    }
+    .comp-head span.diff { font-size: 11.5px; color: var(--color-text-dim); }
+
+    .pair { display: grid; grid-template-columns: 1fr 1fr; }
+    @media (max-width: 820px) { .pair { grid-template-columns: 1fr; } }
+    .pane { position: relative; height: 192px; overflow: hidden; background: var(--color-ground); }
+    .pane.machine { background: var(--color-ground-machine); }
+    .pane:first-child { border-right: 1px solid var(--color-hairline-quiet); }
+    @media (max-width: 820px) {
+      .pane:first-child { border-right: 0; border-bottom: 1px solid var(--color-hairline-quiet); }
+    }
+    .pane-pill-tag {
+      position: absolute; top: 10px; left: 10px; z-index: 20;
+      font: 600 10px var(--font-machine); text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 3px 8px; border-radius: 999px; pointer-events: none;
+    }
+    .pane-pill-tag.before {
+      background: #0d1020; border: 1px solid var(--color-hairline); color: var(--color-text-dim);
+    }
+    .pane-pill-tag.after {
+      background: #1c1b3b; border: 1px solid rgba(122, 111, 240, 0.62); color: #dad6ff;
+    }
+
+    .sync-scroll {
+      position: absolute; inset: 0; overflow-y: auto;
+      padding: 38px 22px 24px; scrollbar-width: none;
+    }
+    .sync-scroll::-webkit-scrollbar { display: none; }
+    .bg-lines { font: 400 22px/1.48 var(--font-app); color: #6e7594; user-select: none; }
+    .bg-lines .hi { color: #b7afff; }
+    .bg-lines .ok { color: #67c48b; }
+    .bg-lines .warn { color: #e9a63c; }
+    .bg-lines .bright { color: #aeb5d1; }
+
+    .center-stage {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 10;
+    }
+    .center-stage > * { pointer-events: auto; }
+    .zoomed .center-stage > * { transform: scale(1.42); }
+    .zoomed .h-jump.inline-jump { transform: scale(1.42); }
+    .h-jump.inline-jump { position: relative; left: auto; right: auto; bottom: auto; transform: none; }
+    .jump-row { display: flex; align-items: center; gap: 22px; }
+    .gram-row { display: flex; align-items: center; gap: 18px; }
+    .h-gpill.inline-el, .h-gtrailing.inline-el, .h-gnew.inline-el {
+      position: relative; top: auto; left: auto; right: auto; bottom: auto; transform: none;
+    }
+    .h-tabbar.inline-tabbar {
+      position: relative; left: auto; right: auto; bottom: auto; width: 312px; margin: 0;
+    }
+    .zoomed .h-tabbar.inline-tabbar { transform: scale(1.16); }
+
+    .scroll-hint {
+      position: absolute; right: 10px; bottom: 8px; z-index: 20;
+      font: 500 10.5px var(--font-app); color: rgba(180, 188, 222, 0.65);
+      background: rgba(11, 13, 28, 0.72); padding: 2px 7px; border-radius: 999px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="page" id="pageRoot">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="title-wrap">
+        <span class="dot"></span>
+        <h1>Herdrup Before vs After — Live <code>@themartianapp/glass</code> Tuner</h1>
+        <span id="engineBadge" class="badge">Detecting engine…</span>
+      </div>
+      <div class="topbar-controls">
+        <div class="seg" role="group" aria-label="Zoom">
+          <button type="button" data-zoom="1x" class="active">1:1 Real Scale</button>
+          <button type="button" data-zoom="zoom">Optical Zoom (1.4×)</button>
+        </div>
+        <div class="seg" role="group" aria-label="Wipe preset">
+          <button type="button" data-wipe="100">Before</button>
+          <button type="button" data-wipe="15" class="active">Split Tabbar</button>
+          <button type="button" data-wipe="62">Split Chat</button>
+          <button type="button" data-wipe="0">After</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sticky Live Glass CSS & SDF Tuner -->
+    <section class="tuner-sticky" id="tunerBar" aria-label="Live glass CSS editor">
+      <div class="tuner-top">
+        <div class="tuner-title">
+          Live Glass CSS Editor
+          <span>Updates every "After" component live while "Before" stays untouched</span>
+        </div>
+        <div class="tuner-actions">
+          <button type="button" class="btn" id="toggleCssBtn">Show CSS</button>
+          <button type="button" class="btn" id="resetBtn">Reset v0.1.0</button>
+          <button type="button" class="btn" id="collapseBtn">Hide Sliders</button>
+          <button type="button" class="btn primary" id="copyTunedBtn">Copy Tuned CSS</button>
+        </div>
+      </div>
+
+      <div class="tuner-grid">
+        <div class="sl">
+          <label>Blur <strong id="vBlur">3.8px</strong></label>
+          <input type="range" id="sBlur" min="0" max="24" step="0.2" value="3.8" />
+        </div>
+        <div class="sl">
+          <label>Fill Opacity <strong id="vAlpha">38%</strong></label>
+          <input type="range" id="sAlpha" min="4" max="85" step="1" value="38" />
+        </div>
+        <div class="sl">
+          <label>Base Lightness <strong id="vMix">10%</strong></label>
+          <input type="range" id="sMix" min="0" max="35" step="1" value="10" />
+        </div>
+        <div class="sl">
+          <label>Saturate <strong id="vSat">160%</strong></label>
+          <input type="range" id="sSat" min="100" max="240" step="5" value="160" />
+        </div>
+        <div class="sl">
+          <label>Brightness <strong id="vBright">1.07</strong></label>
+          <input type="range" id="sBright" min="0.85" max="1.35" step="0.01" value="1.07" />
+        </div>
+        <div class="sl">
+          <label>Rim Specular <strong id="vRim">92%</strong></label>
+          <input type="range" id="sRim" min="0" max="180" step="2" value="92" />
+        </div>
+
+        <div class="sl">
+          <label>Rim Width <strong id="vRimW">1.35px</strong></label>
+          <input type="range" id="sRimW" min="0.5" max="3.0" step="0.05" value="1.35" />
+        </div>
+        <div class="sl">
+          <label>Outer Hairline <strong id="vHair">80%</strong></label>
+          <input type="range" id="sHair" min="0" max="100" step="2" value="80" />
+        </div>
+        <div class="sl">
+          <label>Inner Bevel <strong id="vBevelGlow">22%</strong></label>
+          <input type="range" id="sBevelGlow" min="0" max="60" step="1" value="22" />
+        </div>
+        <div class="sl">
+          <label>Shadow Depth <strong id="vShadow">65%</strong></label>
+          <input type="range" id="sShadow" min="0" max="100" step="2" value="65" />
+        </div>
+        <div class="sl">
+          <label>SDF Refract <strong id="vRefract">38</strong></label>
+          <input type="range" id="sRefract" min="0" max="64" step="1" value="38" />
+        </div>
+        <div class="sl">
+          <label>SDF Bevel / RGB <strong id="vBevelDisp">20px · 16%</strong></label>
+          <div style="display:flex;gap:6px;">
+            <input type="range" id="sBevelPx" min="6" max="36" step="1" value="20" title="SDF Bevel Width (px)" />
+            <input type="range" id="sDisp" min="0" max="35" step="1" value="16" title="Chromatic RGB Dispersion (%)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="css-drawer" id="cssDrawer" hidden>
+        <pre id="liveCssOut"></pre>
+      </div>
+    </section>
+
+    <!-- Section 1: Interactive Full-Shell Wipe Curtain -->
+    <section class="section">
+      <div class="sec-head">
+        <h2>1. Interactive Before ↔ After Curtain (Full Herdrup Window — Drag Handle or Click Tabs)</h2>
+        <p>Left of divider = legacy flat <code>herdrup-desktop</code> · Right of divider = live tuned <code>@themartianapp/glass</code></p>
+      </div>
+
+      <div class="wipe-wrap" id="wipeWrap" style="--wipe-pct: 15%;">
+        <span class="wipe-tag before">Before · Legacy flat CSS</span>
+        <span class="wipe-tag after">After · Live Tuned Glass</span>
+
+        <!-- AFTER Layer (unclipped bottom layer so live backdrop-filter + SDF stays active) -->
+        <div class="wipe-layer after-layer" id="shellAfter"></div>
+        <!-- BEFORE Layer (clipped on top via width — legacy flat CSS needs no backdrop-filter) -->
+        <div class="before-clip">
+          <div class="before-layer" id="shellBefore"></div>
+        </div>
+
+        <div class="wipe-handle" id="wipeHandle" title="Drag left/right to compare">
+          <div class="wipe-knob">↔</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Component-by-Component Pixel Comparison (Synchronized Scroll!) -->
+    <section class="section">
+      <div class="sec-head">
+        <h2>2. Component-by-Component Comparison (Scroll Either Pane — Both Sides Scroll Together)</h2>
+        <p>Every floating surface upgraded in <code>jerryfane/herdrup-desktop#783</code> (<code>a131fb23</code>)</p>
+      </div>
+
+      <div class="comp-grid">
+        <!-- Component 1: #tabbar -->
+        <article class="comp-card">
+          <div class="comp-head">
+            <div><strong>Sidebar Floating Tab Bar</strong> &nbsp;<code>#tabbar.tabbar.glass.glass-pill</code></div>
+            <span class="diff">Before: opaque flat <code>#31354e</code> · After: live tuned Liquid Glass + sliding pill kept on <code>::before</code></span>
+          </div>
+          <div class="pair">
+            <div class="pane">
+              <span class="pane-pill-tag before">Before</span>
+              <div class="sync-scroll" data-sync="tabbar">
+                <div class="bg-lines">
+                  <div class="bright">agy · dev2306 — Liquid Glass v2</div>
+                  <div>enyo · topics — <span class="ok">CI 12/12 green</span></div>
+                  <div>herdr-app — <span class="hi">antigravity.toml</span></div>
+                  <div class="bright">jarvis — upstream oh-my-pi #21254</div>
+                  <div>herdrup-ios — <span class="warn">v1.3.28 TestFlight</span></div>
+                  <div>gitmoot — pr_stalled 2h / 1h</div>
+                  <div class="bright">lenscale — weekly pipeline ok</div>
+                </div>
+              </div>
+              <div class="center-stage">
+                <nav class="h-tabbar before inline-tabbar" data-tabbar-group="demo" style="--tab-index: 0;"></nav>
+              </div>
+              <span class="scroll-hint">Scroll text · Click tabs</span>
+            </div>
+            <div class="pane">
+              <span class="pane-pill-tag after">After · Live Tuned Glass</span>
+              <div class="sync-scroll" data-sync="tabbar">
+                <div class="bg-lines">
+                  <div class="bright">agy · dev2306 — Liquid Glass v2</div>
+                  <div>enyo · topics — <span class="ok">CI 12/12 green</span></div>
+                  <div>herdr-app — <span class="hi">antigravity.toml</span></div>
+                  <div class="bright">jarvis — upstream oh-my-pi #21254</div>
+                  <div>herdrup-ios — <span class="warn">v1.3.28 TestFlight</span></div>
+                  <div>gitmoot — pr_stalled 2h / 1h</div>
+                  <div class="bright">lenscale — weekly pipeline ok</div>
+                </div>
+              </div>
+              <div class="center-stage">
+                <nav class="h-tabbar glass glass-pill inline-tabbar" data-glass-lens data-tabbar-group="demo" style="--tab-index: 0;"></nav>
+              </div>
+              <span class="scroll-hint">Scroll text · Click tabs</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Component 2: .pane-header-capsule -->
+        <article class="comp-card">
+          <div class="comp-head">
+            <div><strong>Agent / Terminal Header Action Capsule</strong> &nbsp;<code>.pane-header-capsule.glass.glass-pill</code></div>
+            <span class="diff">Before: flat <code>#262a45</code> rounded box (18px radius) · After: 999px Liquid Glass capsule</span>
+          </div>
+          <div class="pair">
+            <div class="pane machine">
+              <span class="pane-pill-tag before">Before</span>
+              <div class="sync-scroll" data-sync="capsule">
+                <div class="bg-lines">
+                  <div>drup &nbsp;<span class="hi">glassEffect</span> &nbsp;toolbar</div>
+                  <div>_merged for &nbsp;<span class="ok">CI 12/12</span></div>
+                  <div class="bright">l 3, approved &nbsp;· &nbsp;v1.3.28</div>
+                  <div>@themartianapp/glass v0.1.0</div>
+                  <div>herdrup-desktop#783 merged</div>
+                </div>
+              </div>
+              <div class="center-stage">
+                <div class="h-pane-capsule before" data-capsule-icons></div>
+              </div>
+              <span class="scroll-hint">Scroll text behind capsule</span>
+            </div>
+            <div class="pane machine">
+              <span class="pane-pill-tag after">After · Live Tuned Glass</span>
+              <div class="sync-scroll" data-sync="capsule">
+                <div class="bg-lines">
+                  <div>drup &nbsp;<span class="hi">glassEffect</span> &nbsp;toolbar</div>
+                  <div>_merged for &nbsp;<span class="ok">CI 12/12</span></div>
+                  <div class="bright">l 3, approved &nbsp;· &nbsp;v1.3.28</div>
+                  <div>@themartianapp/glass v0.1.0</div>
+                  <div>herdrup-desktop#783 merged</div>
+                </div>
+              </div>
+              <div class="center-stage">
+                <div class="h-pane-capsule after glass glass-pill" data-glass-lens data-capsule-icons></div>
+              </div>
+              <span class="scroll-hint">Scroll text behind capsule</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Component 3: Gram .gpill, .gtrailing, .gnew -->
+        <article class="comp-card">
+          <div class="comp-head">
+            <div><strong>Gram Floating Header Pills &amp; New-Messages Pill</strong> &nbsp;<code>.gpill</code> · <code>.gtrailing</code> · <code>.gnew</code></div>
+            <span class="diff">Before: flat <code>#31354e</code> + 1px border / flat <code>#262a45</code> · After: live tuned Liquid Glass pills</span>
+          </div>
+          <div class="pair">
+            <div class="pane">
+              <span class="pane-pill-tag before">Before</span>
+              <div class="sync-scroll" data-sync="gram">
+                <div class="bg-lines">
+                  <div class="bright">AGY: Herdrup Liquid Glass v2</div>
+                  <div><span class="hi">gram-1a232e1044e</span> · 69 KB html</div>
+                  <div><span class="ok">4/4 CI green</span> · merged a131fb23</div>
+                  <div class="bright">JARVIS: Topics live on enyo</div>
+                  <div>HERDR-APP: preview.43 ready</div>
+                </div>
+              </div>
+              <div class="center-stage">
+                <div class="gram-row">
+                  <span class="h-gpill before inline-el">Gram <span style="opacity:.55">›</span></span>
+                  <button class="h-gnew before inline-el" type="button">↓ New messages</button>
+                  <div class="h-gtrailing before inline-el" data-bookmark-icon></div>
+                </div>
+              </div>
+              <span class="scroll-hint">Scroll Grams behind pills</span>
+            </div>
+            <div class="pane">
+              <span class="pane-pill-tag after">After · Live Tuned Glass</span>
+              <div class="sync-scroll" data-sync="gram">
+                <div class="bg-lines">
+                  <div class="bright">AGY: Herdrup Liquid Glass v2</div>
+                  <div><span class="hi">gram-1a232e1044e</span> · 69 KB html</div>
+                  <div><span class="ok">4/4 CI green</span> · merged a131fb23</div>
+                  <div class="bright">JARVIS: Topics live on enyo</div>
+                  <div>HERDR-APP: preview.43 ready</div>
+                </div>
+              </div>
+              <div class="center-stage">
+                <div class="gram-row">
+                  <span class="h-gpill glass glass-pill inline-el" data-glass-lens>Gram <span style="opacity:.55">›</span></span>
+                  <button class="h-gnew glass glass-pill inline-el" data-glass-lens type="button">↓ New messages</button>
+                  <div class="h-gtrailing glass glass-pill inline-el" data-glass-lens data-bookmark-icon></div>
+                </div>
+              </div>
+              <span class="scroll-hint">Scroll Grams behind pills</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Component 4: Jump to latest / Jump to previous mine -->
+        <article class="comp-card">
+          <div class="comp-head">
+            <div><strong>Floating Circular Jump Controls</strong> &nbsp;<code>.chat-jump-latest</code> · <code>.terminal-jump-latest</code> · <code>.chat-jump-previous-mine</code></div>
+            <span class="diff">Before: 85% opaque fill + 12px blur + flat border · After: live tuned translucent glass circles</span>
+          </div>
+          <div class="pair">
+            <div class="pane machine">
+              <span class="pane-pill-tag before">Before</span>
+              <div class="sync-scroll" data-sync="jump">
+                <div class="bg-lines">
+                  <div class="bright">const id = getOrCreateFilterId(w, h, r);</div>
+                  <div><span class="hi">backdrop-filter</span>: url(#mg-sdf-1) blur(3.8px);</div>
+                  <div><span class="ok">PASS</span> test/glassIntegration.test.ts (2/2)</div>
+                  <div class="bright">outcome: proven · design tokens: ok</div>
+                  <div>bun run build:guest-web · 402 modules</div>
+                </div>
+              </div>
+              <div class="center-stage">
+                <div class="jump-row">
+                  <button class="h-jump before inline-jump" type="button" aria-label="Jump to latest" data-arrow="down"></button>
+                  <button class="h-jump before inline-jump" type="button" aria-label="Jump to previous mine" data-arrow="up"></button>
+                </div>
+              </div>
+              <span class="scroll-hint">Scroll code behind circles</span>
+            </div>
+            <div class="pane machine">
+              <span class="pane-pill-tag after">After · Live Tuned Glass</span>
+              <div class="sync-scroll" data-sync="jump">
+                <div class="bg-lines">
+                  <div class="bright">const id = getOrCreateFilterId(w, h, r);</div>
+                  <div><span class="hi">backdrop-filter</span>: url(#mg-sdf-1) blur(3.8px);</div>
+                  <div><span class="ok">PASS</span> test/glassIntegration.test.ts (2/2)</div>
+                  <div class="bright">outcome: proven · design tokens: ok</div>
+                  <div>bun run build:guest-web · 402 modules</div>
+                </div>
+              </div>
+              <div class="center-stage">
+                <div class="jump-row">
+                  <button class="h-jump glass glass-pill inline-jump" data-glass-lens type="button" aria-label="Jump to latest" data-arrow="down"></button>
+                  <button class="h-jump glass glass-pill inline-jump" data-glass-lens type="button" aria-label="Jump to previous mine" data-arrow="up"></button>
+                </div>
+              </div>
+              <span class="scroll-hint">Scroll code behind circles</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =====================================================================
+      // 1. Exact @themartianapp/glass/lens v0.1.0 engine
+      // =====================================================================
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      function roundedRectSDF(x, y, w, h, r) {
+        const hw = w * 0.5, hh = h * 0.5;
+        const cr = Math.min(Math.max(0, r), hw, hh);
+        const qx = Math.abs(x - hw) - (hw - cr);
+        const qy = Math.abs(y - hh) - (hh - cr);
+        return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - cr;
+      }
+      function snellMeniscusProfile(t, ior = 1.52) {
+        if (!Number.isFinite(t) || t >= 1) return 0;
+        const tc = Math.max(0.012, Math.min(1, t));
+        const u = 1 - tc;
+        const u3 = u * u * u;
+        const slope = Math.min(7.0, (u3 / Math.pow(Math.max(0.014, 1 - u3 * u), 0.75)) * 0.88);
+        const theta1 = Math.atan(slope);
+        const theta2 = Math.asin(Math.min(0.999, Math.sin(theta1) / ior));
+        const rimEdge = Math.min(1, tc / 0.07);
+        return Math.max(0, Math.min(1, (Math.sin(theta1 - theta2) * Math.pow(u, 0.42) * (0.68 + 0.32 * rimEdge)) / 0.41));
+      }
+      function buildSDFMap(width, height, radius, bevelPx = 20, ior = 1.52) {
+        const w = Math.max(12, Math.round(width));
+        const h = Math.max(12, Math.round(height));
+        const r = Math.min(Math.max(0, radius), w * 0.5, h * 0.5);
+        const bevel = Math.min(Math.max(4, bevelPx), Math.min(w, h) * 0.48);
+        const cvs = document.createElement("canvas");
+        cvs.width = w; cvs.height = h;
+        const ctx = cvs.getContext("2d");
+        const img = ctx.createImageData(w, h);
+        const dArr = img.data;
+        const eps = 0.75;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const d = -roundedRectSDF(x + 0.5, y + 0.5, w, h, r);
+            if (d <= 0 || d >= bevel) {
+              dArr[idx] = 128; dArr[idx + 1] = 128; dArr[idx + 2] = 128; dArr[idx + 3] = 255;
+            } else {
+              const gx = roundedRectSDF(x + 0.5 + eps, y + 0.5, w, h, r) - roundedRectSDF(x + 0.5 - eps, y + 0.5, w, h, r);
+              const gy = roundedRectSDF(x + 0.5, y + 0.5 + eps, w, h, r) - roundedRectSDF(x + 0.5, y + 0.5 - eps, w, h, r);
+              const gl = Math.hypot(gx, gy) || 1;
+              const mag = snellMeniscusProfile(d / bevel, ior);
+              dArr[idx] = Math.max(0, Math.min(255, Math.round(128 + (-gx / gl) * mag * 127)));
+              dArr[idx + 1] = Math.max(0, Math.min(255, Math.round(128 + (-gy / gl) * mag * 127)));
+              dArr[idx + 2] = 128; dArr[idx + 3] = 255;
+            }
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        return cvs.toDataURL("image/png");
+      }
+      function supportsSVGBackdrop() {
+        const ua = navigator.userAgent || "";
+        return /Chrome|Chromium|Edg\//.test(ua) && !/OPR|Firefox/.test(ua);
+      }
+      function svgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        return el;
+      }
+
+      // =====================================================================
+      // 2. Icons & Full Herdrup Shell Markup
+      // =====================================================================
+      const ICONS = {
+        grid: '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7.8" height="7.8" rx="2"/><rect x="13.2" y="3" width="7.8" height="7.8" rx="2"/><rect x="3" y="13.2" width="7.8" height="7.8" rx="2"/><rect x="13.2" y="13.2" width="7.8" height="7.8" rx="2"/></svg>',
+        gram: '<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v7A2.5 2.5 0 0 1 17.5 15H10l-4.2 3.6c-.5.4-1.3.1-1.3-.6V15A2.5 2.5 0 0 1 4 12.5v-7z"/></svg>',
+        gear: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.5v2.4M12 19.1v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>',
+        search: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>',
+        refresh: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0 2 5.3"/><path d="M20 4v7h-7"/></svg>',
+        clock: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v4.5l-3 0"/></svg>',
+        more: '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>',
+        bookmark: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5h10a1 1 0 0 1 1 1v14.2l-6-4-6 4V5.5a1 1 0 0 1 1-1z"/></svg>',
+        down: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+        up: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+      };
+
+      function tabBarInnerHTML() {
+        return `
+          <div class="h-tab selected" data-tab-idx="0"><div class="h-tab-icon">${ICONS.grid}</div><span class="h-tab-label">Agents</span></div>
+          <div class="h-tab" data-tab-idx="1"><div class="h-tab-icon">${ICONS.gram}<span class="h-tab-badge">3</span></div><span class="h-tab-label">Gram</span></div>
+          <div class="h-tab" data-tab-idx="2"><div class="h-tab-icon">${ICONS.gear}</div><span class="h-tab-label">Settings</span></div>
+        `;
+      }
+      function capsuleInnerHTML() {
+        return `
+          <button class="h-icon-btn" type="button" aria-label="Search">${ICONS.search}</button>
+          <button class="h-icon-btn dim" type="button" aria-label="Refresh">${ICONS.refresh}</button>
+          <button class="h-icon-btn" type="button" aria-label="History">${ICONS.clock}<span class="h-mini-badge">1</span></button>
+          <button class="h-icon-btn" type="button" aria-label="More">${ICONS.more}</button>
+        `;
+      }
+
+      function buildFullShell(isAfter) {
+        const glassAttr = isAfter ? 'data-glass-lens' : '';
+        const tabCls = isAfter ? 'h-tabbar glass glass-pill' : 'h-tabbar before';
+        const capCls = isAfter ? 'h-pane-capsule after glass glass-pill' : 'h-pane-capsule before';
+        const gpillCls = isAfter ? 'h-gpill glass glass-pill' : 'h-gpill before';
+        const gtrailCls = isAfter ? 'h-gtrailing glass glass-pill' : 'h-gtrailing before';
+        const gnewCls = isAfter ? 'h-gnew glass glass-pill' : 'h-gnew before';
+        const jumpCls = isAfter ? 'h-jump glass glass-pill' : 'h-jump before';
+
+        const rows = [
+          ["g1", "AG", "agy", "now", "Liquid Glass v0.1.0 merged into herdrup-desktop#783", true],
+          ["g2", "EN", "enyo", "2m", "Topics P0+P1 live across oh-my-pi, herdr, desktop, iOS", false],
+          ["g3", "HA", "herdr-app", "6m", "Checking narrow-pane antigravity.toml status", false],
+          ["g4", "JV", "jarvis", "11m", "Upstream oh-my-pi PRs #21239, #21240, #21254 ready", false],
+          ["g1", "HI", "herdrup-ios", "18m", "v1.3.28 TestFlight build queued after #964", false],
+          ["g2", "GM", "gitmoot", "24m", "pr_stalled thresholds tightened to 2h / 1h", false],
+          ["g3", "LS", "lenscale", "31m", "Weekly pipeline finished — 0 warnings, all rows logged", false],
+          ["g4", "PH", "phobos", "42m", "mac-evidence 6/6 shards green on herdrup#957", false],
+        ].map(([g, init, name, age, prev, active]) => `
+          <div class="agent-row${active ? " active" : ""}">
+            <div class="av ${g}">${init}</div>
+            <div class="row-lines">
+              <div class="row-top"><span class="row-name">${name}</span><span class="row-age">${age}</span></div>
+              <div class="row-prev">${prev}</div>
+            </div>
+          </div>
+        `).join("");
+
+        return `
+          <div class="shell">
+            <aside class="shell-sidebar">
+              <div class="shell-rows" data-sync="shell-rows">${rows}</div>
+              <nav class="${tabCls}" ${glassAttr} data-tabbar-group="shell" style="--tab-index: 0;">${tabBarInnerHTML()}</nav>
+            </aside>
+            <main class="shell-detail">
+              <header class="detail-toolbar">
+                <div class="detail-title">
+                  <strong>agy</strong>
+                  <span><i class="status-dot"></i> Working · dev2306</span>
+                </div>
+                <div class="${capCls}" ${glassAttr}>${capsuleInnerHTML()}</div>
+              </header>
+              <div class="detail-body">
+                <div class="bubble">Adopted <code>@themartianapp/glass@v0.1.0</code> across every floating capsule, tab bar, Gram header pill, and jump button in <code>herdrup-desktop#783</code>.</div>
+                <div class="bubble mine">Dial the sliders above to tune blur, opacity, rim, shadow, and refraction live — then click Copy Tuned CSS.</div>
+                <div class="gram-card-box">
+                  <div class="gram-feed-bg">
+                    <div><strong>AGY</strong> · <span class="brand">themartianapp/glass@v0.1.0</span> · <span class="ok">CI 4/4 green</span></div>
+                    <div>level 3, approved · merged <code>a131fb23</code> · herdrup-desktop#783</div>
+                    <div><strong>ENYO</strong> · Topics live · <code>w6536a4e5b44342:p9Y</code> · stale: false</div>
+                    <div><strong>JARVIS</strong> · L2 post-merge review queued · worktrees cleaned</div>
+                  </div>
+                  <span class="${gpillCls}" ${glassAttr}>Gram <span style="opacity:.55">›</span></span>
+                  <div class="${gtrailCls}" ${glassAttr}>${ICONS.bookmark}</div>
+                  <button class="${gnewCls}" ${glassAttr} type="button">↓ New messages</button>
+                </div>
+                <button class="${jumpCls} down" ${glassAttr} type="button" aria-label="Jump to latest">${ICONS.down}</button>
+                <button class="${jumpCls} up" ${glassAttr} type="button" aria-label="Jump to previous mine">${ICONS.up}</button>
+              </div>
+            </main>
+          </div>
+        `;
+      }
+
+      document.getElementById("shellBefore").innerHTML = buildFullShell(false);
+      document.getElementById("shellAfter").innerHTML = buildFullShell(true);
+      document.querySelectorAll("[data-tabbar-group='demo']").forEach(el => { el.innerHTML = tabBarInnerHTML(); });
+      document.querySelectorAll("[data-capsule-icons]").forEach(el => { el.innerHTML = capsuleInnerHTML(); });
+      document.querySelectorAll("[data-bookmark-icon]").forEach(el => { el.innerHTML = ICONS.bookmark; });
+      document.querySelectorAll("[data-arrow='down']").forEach(el => { el.innerHTML = ICONS.down; });
+      document.querySelectorAll("[data-arrow='up']").forEach(el => { el.innerHTML = ICONS.up; });
+
+      document.querySelectorAll("[data-sync='shell-rows']").forEach(el => { el.scrollTop = 76; });
+      document.querySelectorAll("[data-sync='tabbar']").forEach(el => { el.scrollTop = 0; });
+      document.querySelectorAll("[data-sync='capsule']").forEach(el => { el.scrollTop = 0; });
+      document.querySelectorAll("[data-sync='gram']").forEach(el => { el.scrollTop = 0; });
+      document.querySelectorAll("[data-sync='jump']").forEach(el => { el.scrollTop = 0; });
+
+      const wipeWrap = document.getElementById("wipeWrap");
+      const syncWipeWidth = () => {
+        wipeWrap.style.setProperty("--wipe-px-w", `${wipeWrap.clientWidth}px`);
+      };
+      syncWipeWidth();
+      new ResizeObserver(syncWipeWidth).observe(wipeWrap);
+
+      let syncing = false;
+      document.querySelectorAll("[data-sync]").forEach((scroller) => {
+        scroller.addEventListener("scroll", () => {
+          if (syncing) return;
+          syncing = true;
+          const group = scroller.getAttribute("data-sync");
+          const top = scroller.scrollTop;
+          document.querySelectorAll(`[data-sync="${group}"]`).forEach((peer) => {
+            if (peer !== scroller) peer.scrollTop = top;
+          });
+          syncing = false;
+        }, { passive: true });
+      });
+
+      document.addEventListener("click", (e) => {
+        const tab = e.target instanceof Element ? e.target.closest(".h-tab") : null;
+        if (!tab) return;
+        const nav = tab.closest("[data-tabbar-group]");
+        if (!nav) return;
+        const group = nav.getAttribute("data-tabbar-group");
+        const idx = tab.getAttribute("data-tab-idx") || "0";
+        document.querySelectorAll(`[data-tabbar-group="${group}"]`).forEach((bar) => {
+          bar.style.setProperty("--tab-index", idx);
+          bar.querySelectorAll(".h-tab").forEach((t) => {
+            t.classList.toggle("selected", t.getAttribute("data-tab-idx") === idx);
+          });
+        });
+      });
+
+      const wipeHandle = document.getElementById("wipeHandle");
+      function setWipePct(pct) {
+        const clamped = Math.max(0, Math.min(100, pct));
+        wipeWrap.style.setProperty("--wipe-pct", `${clamped.toFixed(1)}%`);
+        document.querySelectorAll("[data-wipe]").forEach((b) => {
+          b.classList.toggle("active", Math.abs(parseFloat(b.dataset.wipe) - clamped) < 2);
+        });
+      }
+      let draggingWipe = false;
+      function updateWipeFromEvent(e) {
+        const r = wipeWrap.getBoundingClientRect();
+        setWipePct(((e.clientX - r.left) / r.width) * 100);
+      }
+      wipeHandle.addEventListener("pointerdown", (e) => {
+        draggingWipe = true;
+        wipeHandle.setPointerCapture(e.pointerId);
+        updateWipeFromEvent(e);
+      });
+      wipeHandle.addEventListener("pointermove", (e) => { if (draggingWipe) updateWipeFromEvent(e); });
+      wipeHandle.addEventListener("pointerup", () => { draggingWipe = false; });
+      wipeHandle.addEventListener("pointercancel", () => { draggingWipe = false; });
+
+      document.querySelectorAll("[data-wipe]").forEach((btn) => {
+        btn.addEventListener("click", () => setWipePct(parseFloat(btn.dataset.wipe)));
+      });
+
+      const pageRoot = document.getElementById("pageRoot");
+      document.querySelectorAll("[data-zoom]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-zoom]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          pageRoot.classList.toggle("zoomed", btn.dataset.zoom === "zoom");
+        });
+      });
+
+      // =====================================================================
+      // 3. Live Glass CSS + SDF Tuner State & Dynamic Export
+      // =====================================================================
+      const DEFAULTS = {
+        blur: 3.8,
+        alpha: 38,
+        mix: 10,
+        sat: 160,
+        bright: 1.07,
+        rim: 92,
+        rimW: 1.35,
+        hair: 80,
+        bevelGlow: 22,
+        shadow: 65,
+        refract: 38,
+        bevelPx: 20,
+        disp: 16,
+      };
+      const cfg = { ...DEFAULTS };
+
+      const canSVG = supportsSVGBackdrop();
+      const badge = document.getElementById("engineBadge");
+      let defs = null;
+      let cache = new Map();
+      let seq = 0;
+
+      if (canSVG) {
+        badge.textContent = "Chromium Live SVG-SDF Refraction Active";
+        const svgHost = svgEl("svg", { id: "martian-glass-lens-svg", "aria-hidden": "true" });
+        svgHost.style.cssText = "position:fixed;width:0;height:0;overflow:hidden;pointer-events:none;z-index:-1;";
+        defs = svgEl("defs");
+        svgHost.appendChild(defs);
+        document.body.appendChild(svgHost);
+      } else {
+        badge.textContent = "WebKit / Safari (CSS Dual-Arc Bevel + Tight Frost Active)";
+        badge.classList.add("webkit");
+      }
+
+      const lensNodes = Array.from(document.querySelectorAll(".glass[data-glass-lens]"));
+
+      function applyLens(el) {
+        if (!canSVG || !defs || cfg.refract <= 0) {
+          el.removeAttribute("data-glass-lens-active");
+          el.style.removeProperty("--glass-lens-url");
+          return;
+        }
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 12 || rect.height < 12) return;
+        const rw = Math.round(rect.width), rh = Math.round(rect.height);
+        const br = Math.round(Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, rw * 0.5, rh * 0.5));
+        const effBevel = Math.round(Math.min(cfg.bevelPx, Math.min(rw, rh) * 0.42));
+        const effScale = +(cfg.refract * Math.min(1, Math.min(rw, rh) / 76)).toFixed(1);
+        const disp = cfg.disp / 100;
+        const key = `${rw}x${rh}r${br}b${effBevel}s${effScale}d${cfg.disp}`;
+        let id = cache.get(key);
+        if (!id) {
+          id = `mg-sdf-${++seq}`;
+          const mapURL = buildSDFMap(rw, rh, br, effBevel, 1.52);
+          const f = svgEl("filter", {
+            id, x: 0, y: 0, width: rw, height: rh,
+            filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse",
+            "color-interpolation-filters": "sRGB",
+          });
+          f.appendChild(svgEl("feImage", { href: mapURL, x: 0, y: 0, width: rw, height: rh, preserveAspectRatio: "none", result: "sdf" }));
+          if (disp > 0.005 && effScale > 0.5) {
+            const sR = +(effScale * (1 - disp)).toFixed(2);
+            const sG = effScale;
+            const sB = +(effScale * (1 + disp)).toFixed(2);
+            f.appendChild(svgEl("feDisplacementMap", { in: "SourceGraphic", in2: "sdf", scale: sR, xChannelSelector: "R", yChannelSelector: "G", result: "dR" }));
+            f.appendChild(svgEl("feColorMatrix", { in: "dR", type: "matrix", values: "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0", result: "cR" }));
+            f.appendChild(svgEl("feDisplacementMap", { in: "SourceGraphic", in2: "sdf", scale: sG, xChannelSelector: "R", yChannelSelector: "G", result: "dG" }));
+            f.appendChild(svgEl("feColorMatrix", { in: "dG", type: "matrix", values: "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0", result: "cG" }));
+            f.appendChild(svgEl("feDisplacementMap", { in: "SourceGraphic", in2: "sdf", scale: sB, xChannelSelector: "R", yChannelSelector: "G", result: "dB" }));
+            f.appendChild(svgEl("feColorMatrix", { in: "dB", type: "matrix", values: "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0", result: "cB" }));
+            f.appendChild(svgEl("feBlend", { in: "cR", in2: "cG", mode: "screen", result: "cRG" }));
+            f.appendChild(svgEl("feBlend", { in: "cRG", in2: "cB", mode: "screen", result: "out" }));
+          } else {
+            f.appendChild(svgEl("feDisplacementMap", { in: "SourceGraphic", in2: "sdf", scale: effScale, xChannelSelector: "R", yChannelSelector: "G", result: "out" }));
+          }
+          defs.appendChild(f);
+          cache.set(key, id);
+        }
+        el.style.setProperty("--glass-lens-url", `url(#${id})`);
+        el.setAttribute("data-glass-lens-active", "true");
+      }
+
+      let lensTimer = null;
+      function scheduleLensRebuild() {
+        if (!canSVG) return;
+        clearTimeout(lensTimer);
+        lensTimer = setTimeout(() => {
+          defs.innerHTML = "";
+          cache.clear();
+          lensNodes.forEach(applyLens);
+        }, 35);
+      }
+
+      function buildExportSnippet() {
+        const bTop = +(cfg.bevelGlow / 100 * 0.91).toFixed(2);
+        const bBot = +(cfg.bevelGlow / 100).toFixed(2);
+        const bAmb = +(cfg.bevelGlow / 100 * 0.28).toFixed(2);
+        const sh1 = +(cfg.shadow / 100).toFixed(2);
+        const sh2 = +(cfg.shadow / 100 * 0.68).toFixed(2);
+        const hair = +(cfg.hair / 100).toFixed(2);
+        const rimStr = +(cfg.rim / 100).toFixed(2);
+        return `/* Tuned @themartianapp/glass tokens */
+:root {
+  --glass-base: color-mix(in srgb, var(--color-on-accent) ${cfg.mix}%, var(--color-surface-raised));
+  --glass-blur: ${cfg.blur}px;
+  --glass-alpha: ${cfg.alpha}%;
+  --glass-saturate: ${cfg.sat}%;
+  --glass-brightness: ${cfg.bright};
+  --glass-rim-strength: ${rimStr};
+  --glass-rim-width: ${cfg.rimW}px;
+  --glass-outer-hairline: rgba(0, 0, 0, ${hair});
+  --glass-bevel-top: rgba(220, 228, 255, ${bTop});
+  --glass-bevel-bottom: rgba(214, 222, 255, ${bBot});
+  --glass-bevel-ambient: rgba(190, 202, 245, ${bAmb});
+  --glass-shadow:
+    0 14px 34px -10px rgba(3, 5, 16, ${sh1}),
+    0 3px 10px -2px rgba(3, 5, 16, ${sh2});
+}
+
+/* JS SDF lens options:
+   initGlass(document, { bevelPx: ${cfg.bevelPx}, refractScale: ${cfg.refract}, dispersion: ${(cfg.disp / 100).toFixed(2)} });
+*/`;
+      }
+
+      const rootStyle = document.documentElement.style;
+      const liveCssOut = document.getElementById("liveCssOut");
+
+      function applyCSSVars() {
+        const bTop = +(cfg.bevelGlow / 100 * 0.91).toFixed(3);
+        const bBot = +(cfg.bevelGlow / 100).toFixed(3);
+        const bAmb = +(cfg.bevelGlow / 100 * 0.28).toFixed(3);
+        const sh1 = +(cfg.shadow / 100).toFixed(3);
+        const sh2 = +(cfg.shadow / 100 * 0.68).toFixed(3);
+        const hair = +(cfg.hair / 100).toFixed(3);
+
+        rootStyle.setProperty("--glass-base-mix", `${cfg.mix}%`);
+        rootStyle.setProperty("--glass-blur", `${cfg.blur}px`);
+        rootStyle.setProperty("--glass-alpha", `${cfg.alpha}%`);
+        rootStyle.setProperty("--glass-saturate", `${cfg.sat}%`);
+        rootStyle.setProperty("--glass-brightness", String(cfg.bright));
+        rootStyle.setProperty("--glass-rim-strength", String(+(cfg.rim / 100).toFixed(2)));
+        rootStyle.setProperty("--glass-rim-width", `${cfg.rimW}px`);
+        rootStyle.setProperty("--glass-outer-hairline", `rgba(0, 0, 0, ${hair})`);
+        rootStyle.setProperty("--glass-bevel-top", `rgba(220, 228, 255, ${bTop})`);
+        rootStyle.setProperty("--glass-bevel-bottom", `rgba(214, 222, 255, ${bBot})`);
+        rootStyle.setProperty("--glass-bevel-ambient", `rgba(190, 202, 245, ${bAmb})`);
+        rootStyle.setProperty("--glass-shadow", `0 14px 34px -10px rgba(3, 5, 16, ${sh1}), 0 3px 10px -2px rgba(3, 5, 16, ${sh2})`);
+
+        document.getElementById("vBlur").textContent = `${cfg.blur}px`;
+        document.getElementById("vAlpha").textContent = `${cfg.alpha}%`;
+        document.getElementById("vMix").textContent = `${cfg.mix}%`;
+        document.getElementById("vSat").textContent = `${cfg.sat}%`;
+        document.getElementById("vBright").textContent = Number(cfg.bright).toFixed(2);
+        document.getElementById("vRim").textContent = `${cfg.rim}%`;
+        document.getElementById("vRimW").textContent = `${Number(cfg.rimW).toFixed(2)}px`;
+        document.getElementById("vHair").textContent = `${cfg.hair}%`;
+        document.getElementById("vBevelGlow").textContent = `${cfg.bevelGlow}%`;
+        document.getElementById("vShadow").textContent = `${cfg.shadow}%`;
+        document.getElementById("vRefract").textContent = `${cfg.refract}`;
+        document.getElementById("vBevelDisp").textContent = `${cfg.bevelPx}px · ${cfg.disp}%`;
+
+        liveCssOut.textContent = buildExportSnippet();
+      }
+
+      const bindings = [
+        ["sBlur", "blur", false],
+        ["sAlpha", "alpha", false],
+        ["sMix", "mix", false],
+        ["sSat", "sat", false],
+        ["sBright", "bright", false],
+        ["sRim", "rim", false],
+        ["sRimW", "rimW", false],
+        ["sHair", "hair", false],
+        ["sBevelGlow", "bevelGlow", false],
+        ["sShadow", "shadow", false],
+        ["sRefract", "refract", true],
+        ["sBevelPx", "bevelPx", true],
+        ["sDisp", "disp", true],
+      ];
+
+      bindings.forEach(([id, key, needsLens]) => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => {
+          cfg[key] = parseFloat(el.value);
+          applyCSSVars();
+          if (needsLens) scheduleLensRebuild();
+        });
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        Object.assign(cfg, DEFAULTS);
+        bindings.forEach(([id, key]) => { document.getElementById(id).value = String(cfg[key]); });
+        applyCSSVars();
+        scheduleLensRebuild();
+      });
+
+      const cssDrawer = document.getElementById("cssDrawer");
+      const toggleCssBtn = document.getElementById("toggleCssBtn");
+      toggleCssBtn.addEventListener("click", () => {
+        cssDrawer.hidden = !cssDrawer.hidden;
+        toggleCssBtn.textContent = cssDrawer.hidden ? "Show CSS" : "Hide CSS";
+      });
+
+      const tunerBar = document.getElementById("tunerBar");
+      const collapseBtn = document.getElementById("collapseBtn");
+      collapseBtn.addEventListener("click", () => {
+        const collapsed = tunerBar.classList.toggle("collapsed");
+        collapseBtn.textContent = collapsed ? "Show Sliders" : "Hide Sliders";
+      });
+
+      const copyTunedBtn = document.getElementById("copyTunedBtn");
+      copyTunedBtn.addEventListener("click", async () => {
+        const txt = buildExportSnippet();
+        try {
+          await navigator.clipboard.writeText(txt);
+          copyTunedBtn.textContent = "Copied Tuned CSS ✓";
+          setTimeout(() => { copyTunedBtn.textContent = "Copy Tuned CSS"; }, 1600);
+        } catch {
+          cssDrawer.hidden = false;
+          toggleCssBtn.textContent = "Hide CSS";
+          copyTunedBtn.textContent = "Select from CSS box below";
+        }
+      });
+
+      // Boot
+      applyCSSVars();
+      if (canSVG) {
+        const ro = new ResizeObserver((entries) => { for (const e of entries) applyLens(e.target); });
+        lensNodes.forEach((el) => { ro.observe(el); applyLens(el); });
+      }
+    })();
+  </script>
+</body>
+</html>

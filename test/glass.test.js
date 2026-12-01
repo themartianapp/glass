@@ -77,10 +77,13 @@ describe("snellMeniscusProfile", () => {
 });
 
 describe("SSR and headless DOM safety", () => {
-  test("does not throw without browser globals", () => {
+  test("uses v0.1.1 tuned defaults and does not throw without browser globals", () => {
     expect(supportsBackdropSVGFilter()).toBe(false);
     expect(buildSDFDisplacementDataURL(100, 44, 22)).toBeNull();
     const ctrl = createGlassLensController();
+    expect(ctrl.opts.bevelPx).toBe(24);
+    expect(ctrl.opts.refractScale).toBe(0);
+    expect(ctrl.opts.dispersion).toBe(0);
     ctrl.scan();
     ctrl.update({ refractScale: 24 });
     ctrl.destroy();

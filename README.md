@@ -5,9 +5,9 @@ Framework-free Apple Liquid Glass CSS primitives and Rounded-Rectangle SDF Snell
 ## Install
 
 ```bash
-bun add github:themartianapp/glass#v0.1.0
+bun add github:themartianapp/glass#v0.1.1
 # or
-npm install github:themartianapp/glass#v0.1.0
+npm install github:themartianapp/glass#v0.1.1
 ```
 
 ## Usage
@@ -44,11 +44,14 @@ Override tokens on `:root` (or per theme/component):
 
 ```css
 :root {
-  --glass-base: color-mix(in srgb, var(--color-on-accent) 10%, var(--color-surface-raised));
+  --glass-base: color-mix(in srgb, var(--color-on-accent) 6%, var(--color-surface-raised));
   --glass-tint: var(--color-brand);
-  --glass-blur: 3.8px;
-  --glass-alpha: 38%;
-  --glass-rim-strength: 0.92;
+  --glass-blur: 8.2px;
+  --glass-alpha: 42%;
+  --glass-saturate: 145%;
+  --glass-brightness: 0.85;
+  --glass-rim-strength: 0;
+  --glass-rim-width: 1.7px;
 }
 ```
 

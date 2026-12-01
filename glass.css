@@ -25,37 +25,38 @@
 
 @layer glass {
   :root {
-    /* Core optical defaults — calibrated to iOS .glassEffect over dark ground */
-    --glass-blur: 3.8px;
-    --glass-saturate: 160%;
-    --glass-brightness: 1.07;
+    /* Core optical defaults — calibrated to dark smoky glass over #13162A */
+    --glass-blur: 8.2px;
+    --glass-saturate: 145%;
+    --glass-brightness: 0.85;
 
     /* Smoky dark-indigo glass body (override --glass-base / --glass-tint per app) */
-    --glass-base: #363b5a;
+    --glass-base: #333754;
     --glass-tint: var(--color-brand, #7a6ff0);
-    --glass-alpha: 38%;
-    --glass-clear-alpha: 26%;
-    --glass-prominent-alpha: 60%;
+    --glass-alpha: 42%;
+    --glass-clear-alpha: 28%;
+    --glass-prominent-alpha: 62%;
     --glass-tinted-alpha: 68%;
 
-    /* Outer dark hairline + dual-arc specular rim + inner bevel thickness */
-    --glass-rim-strength: 0.92;
-    --glass-outer-hairline: rgba(0, 0, 0, 0.80);
+    /* Outer dark hairline + optional dual-arc specular rim + inner bevel thickness */
+    --glass-rim-strength: 0;
+    --glass-rim-width: 1.7px;
+    --glass-outer-hairline: rgba(0, 0, 0, 0.5);
     --glass-rim-peak: rgba(226, 232, 255, 0.48);
     --glass-rim-strong: rgba(212, 220, 252, 0.36);
     --glass-rim-soft: rgba(190, 202, 240, 0.12);
-    --glass-bevel-top: rgba(220, 228, 255, 0.20);
-    --glass-bevel-bottom: rgba(214, 222, 255, 0.22);
-    --glass-bevel-ambient: rgba(190, 202, 245, 0.06);
+    --glass-bevel-top: rgba(220, 228, 255, 0);
+    --glass-bevel-bottom: rgba(214, 222, 255, 0);
+    --glass-bevel-ambient: rgba(190, 202, 245, 0);
     --glass-glint-color: rgba(232, 238, 255, 0.20);
 
     /* Elevation shadows */
     --glass-shadow:
-      0 14px 34px -10px rgba(3, 5, 16, 0.65),
-      0 3px 10px -2px rgba(3, 5, 16, 0.44);
+      0 14px 34px -10px rgba(3, 5, 16, 1),
+      0 3px 10px -2px rgba(3, 5, 16, 0.68);
     --glass-shadow-sm:
-      0 8px 22px -6px rgba(3, 5, 16, 0.56),
-      0 2px 6px -1px rgba(3, 5, 16, 0.36);
+      0 8px 22px -6px rgba(3, 5, 16, 0.82),
+      0 2px 6px -1px rgba(3, 5, 16, 0.54);
 
     /* Solid fallback surface (used for reduced-transparency & solid mode) */
     --glass-fallback-bg: var(--color-surface-raised, #262a45);
@@ -142,7 +143,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    padding: 1.35px;
+    padding: var(--glass-rim-width, 1.7px);
     pointer-events: none;
     z-index: 4;
     opacity: var(--glass-rim-strength);

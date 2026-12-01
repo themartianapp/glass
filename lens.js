@@ -195,9 +195,9 @@ export function supportsBackdropSVGFilter() {
  */
 export function createGlassLensController(root, initialOpts = {}) {
   const opts = {
-    bevelPx: 20,
-    refractScale: 38,
-    dispersion: 0.16,
+    bevelPx: 24,
+    refractScale: 0,
+    dispersion: 0,
     ior: 1.52,
     enabled: true,
     ...initialOpts,
