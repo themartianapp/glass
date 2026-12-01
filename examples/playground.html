@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en" data-glass-mode="sdf" data-glass-glint="on" data-reduced-transparency="off">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herdrup Liquid Glass v2 — Optical Border Refraction Lab</title>
+  <style id="herdrup-glass-css">
+    /* ==========================================================================
+       @themartianapp/glass v2 — Apple Liquid-Glass Surface Primitives
+       Calibrated to Herdrup tokens (#13162A ground) and iOS 26 .glassEffect optics
+       ========================================================================== */
+    @layer glass {
+      :root {
+        /* Herdrup dark tokens (from themartianapp/herdrup/design/tokens.json) */
+        --color-bg-ground: #13162a;
+        --color-bg-machine: #0b0d1c;
+        --color-surface: #1d2038;
+        --color-surface-raised: #262a45;
+        --color-hairline: #2e3358;
+        --color-text: #eef0f7;
+        --color-text-dim: #99a0bc;
+        --color-brand: #7a6ff0;
+        --color-waiting: #e9a63c;
+        --color-died: #e2584e;
+        --color-working: #5b9be8;
+        --color-done: #5fb37f;
+
+        /* Core optical defaults — calibrated to iOS .glassEffect over #13162A */
+        --glass-blur: 3.8px;
+        --glass-saturate: 160%;
+        --glass-brightness: 1.07;
+
+        /* Smoky dark-indigo glass body */
+        --glass-base: #363b5a;
+        --glass-tint: var(--color-brand, #7a6ff0);
+        --glass-alpha: 38%;
+        --glass-clear-alpha: 26%;
+        --glass-prominent-alpha: 60%;
+        --glass-tinted-alpha: 68%;
+
+        /* Outer dark hairline + dual-arc specular rim + inner bevel thickness */
+        --glass-rim-strength: 0.92;
+        --glass-outer-hairline: rgba(0, 0, 0, 0.80);
+        --glass-rim-peak: rgba(226, 232, 255, 0.48);
+        --glass-rim-strong: rgba(212, 220, 252, 0.36);
+        --glass-rim-soft: rgba(190, 202, 240, 0.12);
+        --glass-bevel-top: rgba(220, 228, 255, 0.20);
+        --glass-bevel-bottom: rgba(214, 222, 255, 0.22);
+        --glass-bevel-ambient: rgba(190, 202, 245, 0.06);
+        --glass-glint-color: rgba(232, 238, 255, 0.20);
+
+        /* Elevation shadows */
+        --glass-shadow:
+          0 14px 34px -10px rgba(3, 5, 16, 0.65),
+          0 3px 10px -2px rgba(3, 5, 16, 0.44);
+        --glass-shadow-sm:
+          0 8px 22px -6px rgba(3, 5, 16, 0.56),
+          0 2px 6px -1px rgba(3, 5, 16, 0.36);
+
+        /* Motion */
+        --glass-ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --glass-duration: 180ms;
+      }
+
+      /* Base Liquid-Glass surface */
+      .glass {
+        --_glass-fill: color-mix(in srgb, var(--glass-base) var(--glass-alpha), transparent);
+        --_glass-blur: var(--glass-blur);
+        position: relative;
+        isolation: isolate;
+        background:
+          linear-gradient(
+            180deg,
+            rgba(225, 232, 255, 0.08) 0%,
+            rgba(225, 232, 255, 0.015) 26%,
+            rgba(10, 13, 28, 0.04) 55%,
+            rgba(220, 228, 255, 0.07) 100%
+          ),
+          var(--_glass-fill);
+        -webkit-backdrop-filter:
+          blur(var(--_glass-blur))
+          saturate(var(--glass-saturate))
+          brightness(var(--glass-brightness));
+        backdrop-filter:
+          blur(var(--_glass-blur))
+          saturate(var(--glass-saturate))
+          brightness(var(--glass-brightness));
+        box-shadow:
+          0 0 0 1px var(--glass-outer-hairline),
+          inset 0 1.5px 3px var(--glass-bevel-top),
+          inset 0 -2px 4px var(--glass-bevel-bottom),
+          inset 0 0 11px var(--glass-bevel-ambient),
+          var(--glass-shadow);
+        border: 0;
+      }
+
+      /* Chromium / WebView2 progressive SDF Snell border refraction:
+         Displace sharp backdrop FIRST, then apply tight optical frost */
+      .glass[data-glass-lens-active="true"] {
+        backdrop-filter:
+          var(--glass-lens-url)
+          blur(var(--_glass-blur))
+          saturate(var(--glass-saturate))
+          brightness(var(--glass-brightness));
+      }
+
+      /* Dual opposing specular Fresnel rim arcs (top/top-left + bottom/bottom-right) */
+      .glass::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.35px;
+        pointer-events: none;
+        z-index: 4;
+        opacity: var(--glass-rim-strength);
+        background:
+          conic-gradient(
+            from 0deg at 50% 50%,
+            var(--glass-rim-peak) 0deg,
+            var(--glass-rim-strong) 42deg,
+            var(--glass-rim-soft) 88deg,
+            var(--glass-rim-strong) 138deg,
+            var(--glass-rim-peak) 184deg,
+            var(--glass-rim-strong) 226deg,
+            var(--glass-rim-soft) 272deg,
+            var(--glass-rim-peak) 318deg,
+            var(--glass-rim-peak) 360deg
+          );
+        -webkit-mask:
+          linear-gradient(#fff 0 0) content-box,
+          linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+          linear-gradient(#fff 0 0) content-box,
+          linear-gradient(#fff 0 0);
+        mask-composite: exclude;
+      }
+
+      /* Soft frosted inner glass sidewall feather + interactive cursor glint */
+      .glass::after {
+        content: "";
+        position: absolute;
+        inset: 1px;
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: 3;
+        box-shadow:
+          inset 0 0 0 1px rgba(220, 228, 255, 0.08),
+          inset 0 3px 5px -2px rgba(230, 236, 255, 0.14),
+          inset 0 -3px 6px -2px rgba(225, 232, 255, 0.17);
+        background: radial-gradient(
+          140px circle at var(--gx, 50%) var(--gy, 20%),
+          var(--glass-glint-color),
+          transparent 70%
+        );
+        background-repeat: no-repeat;
+        background-size: 0 0;
+      }
+
+      .glass-pill { border-radius: 9999px; }
+
+      .glass-clear {
+        --_glass-fill: color-mix(in srgb, var(--glass-base) var(--glass-clear-alpha), transparent);
+        --_glass-blur: calc(var(--glass-blur) * 0.85);
+        box-shadow:
+          0 0 0 1px var(--glass-outer-hairline),
+          inset 0 1.5px 3px var(--glass-bevel-top),
+          inset 0 -2px 4px var(--glass-bevel-bottom),
+          inset 0 0 10px var(--glass-bevel-ambient),
+          var(--glass-shadow-sm);
+      }
+
+      .glass-prominent {
+        --_glass-fill: color-mix(in srgb, var(--glass-base) var(--glass-prominent-alpha), transparent);
+        --_glass-blur: calc(var(--glass-blur) * 1.65);
+      }
+
+      .glass-tinted {
+        --_glass-fill: color-mix(in srgb, var(--glass-tint) var(--glass-tinted-alpha), transparent);
+        color: #ffffff;
+        box-shadow:
+          0 0 0 1px rgba(0, 0, 0, 0.56),
+          inset 0 1.5px 3px rgba(255, 255, 255, 0.42),
+          inset 0 -2px 4px rgba(255, 255, 255, 0.24),
+          inset 0 0 12px rgba(255, 255, 255, 0.12),
+          0 10px 26px -8px color-mix(in srgb, var(--glass-tint) 56%, rgba(0, 0, 0, 0.56));
+      }
+
+      .glass-tinted::before {
+        background:
+          conic-gradient(
+            from 0deg at 50% 50%,
+            rgba(255, 255, 255, 0.72) 0deg,
+            rgba(255, 255, 255, 0.42) 45deg,
+            rgba(255, 255, 255, 0.16) 90deg,
+            rgba(255, 255, 255, 0.46) 140deg,
+            rgba(255, 255, 255, 0.66) 184deg,
+            rgba(255, 255, 255, 0.40) 228deg,
+            rgba(255, 255, 255, 0.18) 270deg,
+            rgba(255, 255, 255, 0.68) 320deg,
+            rgba(255, 255, 255, 0.72) 360deg
+          );
+      }
+
+      .glass-interactive {
+        cursor: pointer;
+        transition:
+          transform var(--glass-duration) var(--glass-ease),
+          background-color var(--glass-duration) var(--glass-ease),
+          box-shadow var(--glass-duration) var(--glass-ease),
+          filter var(--glass-duration) var(--glass-ease);
+      }
+      .glass-interactive:hover { filter: brightness(1.06); }
+      .glass-interactive:active { transform: scale(0.98); }
+      [data-glass-glint="on"] .glass-interactive:hover::after { background-size: 100% 100%; }
+
+      /* Mode: CSS Bevel Only (no SVG displacement) */
+      [data-glass-mode="bevel"] .glass[data-glass-lens-active="true"] {
+        backdrop-filter:
+          blur(var(--_glass-blur))
+          saturate(var(--glass-saturate))
+          brightness(var(--glass-brightness));
+      }
+
+      /* Mode: Solid (current Herdrup surface) */
+      [data-glass-mode="solid"] .glass,
+      [data-reduced-transparency="on"] .glass {
+        background: #262a45;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        border: 1px solid var(--color-hairline, #2e3358);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      }
+      [data-glass-mode="solid"] .glass-tinted,
+      [data-reduced-transparency="on"] .glass-tinted {
+        background: var(--glass-tint);
+        border-color: transparent;
+      }
+      [data-glass-mode="solid"] .glass::before,
+      [data-glass-mode="solid"] .glass::after,
+      [data-reduced-transparency="on"] .glass::before,
+      [data-reduced-transparency="on"] .glass::after {
+        display: none;
+      }
+    }
+  </style>
+  <style>
+    /* Playground Layout Styles */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #0d1020;
+      color: #eef0f7;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 22px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: #16192e;
+      border: 1px solid #262b4a;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #9a8dff, #7a6ff0);
+      box-shadow: 0 0 12px rgba(122, 111, 240, 0.7);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .engine-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(95, 179, 127, 0.14);
+      color: #79d89c;
+      border: 1px solid rgba(95, 179, 127, 0.3);
+    }
+    .engine-badge.webkit {
+      background: rgba(233, 166, 60, 0.14);
+      color: #f4be64;
+      border-color: rgba(233, 166, 60, 0.34);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .seg {
+      display: inline-flex;
+      background: #0e1122;
+      border: 1px solid #282d4c;
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: #99a0bc;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 140ms, color 140ms;
+    }
+    .seg button.active {
+      background: #2b3054;
+      color: #ffffff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .btn {
+      border: 1px solid #2d3358;
+      background: #1d213a;
+      color: #e4e8f7;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #262b4b; }
+    .btn.primary {
+      background: #7a6ff0;
+      border-color: #8f85f7;
+      color: #fff;
+    }
+
+    /* Section cards */
+    .panel {
+      background: #13162a;
+      border: 1px solid #252947;
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 650;
+      color: #f3f5fc;
+    }
+    .panel-head p {
+      margin: 0;
+      font-size: 12px;
+      color: #99a0bc;
+    }
+
+    /* Hero 1:1 Pixel-Match Stage */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 980px) {
+      .hero-grid { grid-template-columns: 1fr; }
+    }
+
+    .stage-card {
+      background: #0e1020;
+      border: 1px solid #262b4a;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .stage-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 13px;
+      background: #15182d;
+      border-bottom: 1px solid #232846;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d6dcf2;
+    }
+    .stage-label span.sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: #8f96b6;
+    }
+
+    /* Exact iOS screenshot scene backdrop (#171B30 left message card + #101322 right ground) */
+    .ios-stage {
+      position: relative;
+      height: 230px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+      background: linear-gradient(90deg, #181c31 0%, #181c31 79%, #101322 79.1%, #101322 100%);
+    }
+    .ios-stage-text {
+      position: absolute;
+      inset: 0;
+      padding: 10px 18px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+      font-size: 38px;
+      line-height: 1.24;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      color: #8a90a8;
+      pointer-events: none;
+    }
+    .ios-stage-text .row1 { color: #404660; }
+    .ios-stage-text .row2 { color: #5c627c; }
+    .ios-stage-text .row3 { color: #8c93ac; }
+    .ios-stage-text .row4 { color: #676e88; font-size: 26px; margin-top: 8px; }
+    .ios-stage-text .accent { color: #9c92ff; }
+    .ios-stage-text .green { color: #69c990; }
+
+    /* Draggable exact 1:1 capsule pill matching the owner's photo */
+    .ios-capsule {
+      position: absolute;
+      left: 56px;
+      top: 40px;
+      width: 356px;
+      height: 122px;
+      border-radius: 61px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 42px;
+      cursor: grab;
+      z-index: 10;
+    }
+    .ios-capsule:active { cursor: grabbing; }
+
+    .ios-icon-btn {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #edf0fa;
+      pointer-events: none;
+    }
+    .ios-icon-btn.dim { color: #9ca2bc; }
+    .ios-badge {
+      position: absolute;
+      top: -13px;
+      right: -18px;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: #ff443d;
+      color: #ffffff;
+      font-size: 25px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(255, 59, 48, 0.35);
+      line-height: 1;
+    }
+    .drag-hint {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      font-size: 11px;
+      color: rgba(190, 198, 232, 0.65);
+      background: rgba(11, 13, 28, 0.65);
+      padding: 3px 8px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    #shaderCanvas {
+      display: block;
+      width: 100%;
+      height: 230px;
+      cursor: grab;
+      touch-action: none;
+    }
+    #shaderCanvas:active { cursor: grabbing; }
+
+    /* Sliders + SDF Inspector */
+    .tuner-bar {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr)) 132px;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #0e1122;
+      border: 1px solid #242947;
+    }
+    @media (max-width: 1100px) {
+      .tuner-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .slider-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #a6aecb;
+      font-weight: 550;
+    }
+    .slider-group label strong {
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+    .slider-group input[type="range"] {
+      width: 100%;
+      accent-color: #7a6ff0;
+      cursor: pointer;
+    }
+    .sdf-preview-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .sdf-preview-box canvas {
+      width: 118px;
+      height: 40px;
+      border-radius: 20px;
+      border: 1px solid #30365c;
+      background: #808080;
+    }
+    .sdf-preview-box span {
+      font-size: 10px;
+      color: #8991b2;
+    }
+
+    /* Section 2: Interactive Herdrup Desktop Mock */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 248px 1fr;
+      height: 540px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #282d4d;
+      background: #13162a;
+      position: relative;
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+    }
+
+    .sidebar {
+      background: #0b0d1c;
+      border-right: 1px solid #232744;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sidebar-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #6d7496;
+      padding: 4px 8px;
+    }
+    .seat-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 10px;
+      border-radius: 11px;
+      font-size: 13px;
+      color: #c2c8df;
+    }
+    .seat-item.active {
+      background: #1d2038;
+      color: #ffffff;
+      border: 1px solid #2e3358;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .status-dot.working { background: #5b9be8; box-shadow: 0 0 8px #5b9be8; }
+    .status-dot.done { background: #5fb37f; }
+    .status-dot.waiting { background: #e9a63c; }
+    .seat-meta {
+      margin-left: auto;
+      font-size: 11px;
+      color: #7c84a6;
+    }
+
+    .chat-pane {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(620px 320px at 82% 8%, rgba(122, 111, 240, 0.14), transparent 72%),
+        radial-gradient(500px 300px at 14% 88%, rgba(91, 155, 232, 0.09), transparent 70%),
+        #13162a;
+    }
+
+    /* Floating top-right glass toolbar pill (real desktop scale) */
+    .floating-header {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .floating-header > * { pointer-events: auto; }
+
+    .header-crumb {
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #eef0f7;
+    }
+    .header-crumb .pill-tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(122, 111, 240, 0.22);
+      color: #c2bcff;
+    }
+
+    .toolbar-capsule {
+      height: 46px;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .tb-btn {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      border: 0;
+      background: transparent;
+      color: #eef0f7;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      cursor: pointer;
+      padding: 0;
+    }
+    .tb-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .tb-btn.dim { color: #a4abc6; }
+    .tb-badge {
+      position: absolute;
+      top: -3px;
+      right: -4px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #ff443d;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 72px 22px 118px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: #1d2038;
+      border: 1px solid #2b3054;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #e4e8f7;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #323762, #282d52);
+      border-color: #41487c;
+    }
+    .msg .meta {
+      font-size: 11px;
+      color: #8f97b8;
+      margin-bottom: 5px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .msg code {
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 12px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(11, 13, 28, 0.65);
+      color: #b7afff;
+    }
+    .code-card {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #111427;
+      border: 1px solid #282e52;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #cbd2ef;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .floating-jump {
+      position: absolute;
+      right: 20px;
+      bottom: 88px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #eef0f7;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      z-index: 18;
+    }
+
+    .floating-composer {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 14px;
+      border-radius: 26px;
+      padding: 8px 10px 8px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 20;
+    }
+    .floating-composer input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #eef0f7;
+      font: inherit;
+      font-size: 13.5px;
+    }
+    .floating-composer input::placeholder { color: #8c94b6; }
+    .send-btn {
+      padding: 8px 16px;
+      font-size: 12.5px;
+      font-weight: 650;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Swatch sheet */
+    .swatch-backdrop {
+      position: relative;
+      border-radius: 14px;
+      padding: 26px 20px;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(
+          -24deg,
+          #161a32 0px,
+          #161a32 22px,
+          #202648 22px,
+          #202648 44px
+        );
+      border: 1px solid #292f52;
+    }
+    .swatch-bg-text {
+      position: absolute;
+      inset: 0;
+      padding: 12px 18px;
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: rgba(155, 165, 208, 0.28);
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+    }
+    .swatch-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .swatch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .swatch {
+      padding: 16px 14px;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .swatch.pill { border-radius: 999px; align-items: center; text-align: center; }
+    .swatch strong { font-size: 13px; }
+    .swatch span { font-size: 11px; color: #c7cde6; opacity: 0.9; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- Top Controls -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Herdrup Liquid Glass v2 — SDF Border Refraction</h1>
+        <span id="engineBadge" class="engine-badge">Detecting engine…</span>
+      </div>
+      <div class="controls-row">
+        <div class="seg" role="group" aria-label="Surface mode">
+          <button type="button" data-mode="sdf" class="active">Optical SDF Glass</button>
+          <button type="button" data-mode="bevel">CSS Bevel Only</button>
+          <button type="button" data-mode="solid">Solid (Current)</button>
+        </div>
+        <button type="button" id="glintToggle" class="btn">Glint: On</button>
+        <button type="button" id="rtToggle" class="btn">Reduced Transp: Off</button>
+        <button type="button" id="copyBtn" class="btn primary">Copy glass.css</button>
+      </div>
+    </header>
+
+    <!-- Section 1: 1:1 Pixel-Match Verification Stage -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>1:1 Recreation of iOS SwiftUI <code>.glassEffect</code> Border Refraction (Drag Either Pill Over the Text)</h2>
+        <p>Rounded-rect SDF Snell meniscus + RGB chromatic dispersion + dual-arc specular rim + 1px outer dark hairline</p>
+      </div>
+
+      <div class="hero-grid">
+        <!-- Stage A: Real Live DOM CSS + SVG-SDF Filter -->
+        <div class="stage-card">
+          <div class="stage-label">
+            <span>A. Live DOM <code>.glass.glass-pill[data-glass-lens]</code></span>
+            <span class="sub" id="domStageNote">Real HTML text + live SVG-SDF backdrop-filter</span>
+          </div>
+          <div class="ios-stage" id="domStage">
+            <div class="ios-stage-text">
+              <div class="row1">drup &nbsp; <span class="accent">glassEffect</span> &nbsp; toolbar</div>
+              <div class="row2">_merged for &nbsp; <span class="green">CI 12/12</span></div>
+              <div class="row3">l 3, approved &nbsp; · &nbsp; v1.3.28</div>
+              <div class="row4">drag capsule across text to test curved bevel bend</div>
+            </div>
+
+            <div class="glass glass-pill glass-interactive ios-capsule" id="domPill" data-glass-lens>
+              <span class="ios-icon-btn">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9.2"/>
+                  <path d="M12 7.2v4.8l-3.2 0"/>
+                </svg>
+                <span class="ios-badge">1</span>
+              </span>
+              <span class="ios-icon-btn dim">
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="10.8" cy="10.8" r="6.8"/>
+                  <path d="M16 16l4.4 4.4"/>
+                </svg>
+              </span>
+              <span class="ios-icon-btn">
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6.8 4.2h10.4a1.2 1.2 0 0 1 1.2 1.2v14.8l-6.4-4.2-6.4 4.2V5.4a1.2 1.2 0 0 1 1.2-1.2z"/>
+                </svg>
+              </span>
+            </div>
+            <div class="drag-hint">Drag pill · Chromium live SDF</div>
+          </div>
+        </div>
+
+        <!-- Stage B: Universal Pixel-Shader Snell Lens (Safari + Chrome + WKWebView) -->
+        <div class="stage-card">
+          <div class="stage-label">
+            <span>B. Universal Snell Shader (2x Retina)</span>
+            <span class="sub">Identical border refraction in Safari, WKWebView &amp; Chrome</span>
+          </div>
+          <div style="position:relative;">
+            <canvas id="shaderCanvas"></canvas>
+            <div class="drag-hint">Drag pill · Works identically in Safari &amp; Chrome</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shared Live Optical Sliders + SDF Normal Map Inspector -->
+      <div class="tuner-bar">
+        <div class="slider-group">
+          <label>Interior Blur <strong id="valBlur">3.8px</strong></label>
+          <input type="range" id="slBlur" min="0" max="18" step="0.2" value="3.8" />
+        </div>
+        <div class="slider-group">
+          <label>Bevel Width <strong id="valBevel">20px</strong></label>
+          <input type="range" id="slBevel" min="8" max="42" step="1" value="20" />
+        </div>
+        <div class="slider-group">
+          <label>Refraction <strong id="valRefract">38</strong></label>
+          <input type="range" id="slRefract" min="0" max="60" step="1" value="38" />
+        </div>
+        <div class="slider-group">
+          <label>Chromatic RGB <strong id="valDisp">16%</strong></label>
+          <input type="range" id="slDisp" min="0" max="35" step="1" value="16" />
+        </div>
+        <div class="slider-group">
+          <label>Glass Fill <strong id="valAlpha">38%</strong></label>
+          <input type="range" id="slAlpha" min="12" max="72" step="1" value="38" />
+        </div>
+        <div class="slider-group">
+          <label>Rim Specular <strong id="valRim">92%</strong></label>
+          <input type="range" id="slRim" min="0" max="160" step="2" value="92" />
+        </div>
+        <div class="sdf-preview-box">
+          <canvas id="sdfPreview" width="118" height="40"></canvas>
+          <span>Live SDF Normal Map</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Full Interactive Herdrup Desktop Chat Mock -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Interactive Herdrup Desktop Shell (Scroll Messages Behind the Floating Glass Capsules)</h2>
+        <p>Every floating bar, pill, and composer uses the exact reusable <code>.glass</code> + <code>data-glass-lens</code> primitives</p>
+      </div>
+
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="sidebar-title">dev2306 · Active Seats</div>
+          <div class="seat-item active">
+            <span class="status-dot working"></span>
+            <span>agy</span>
+            <span class="seat-meta">now</span>
+          </div>
+          <div class="seat-item">
+            <span class="status-dot done"></span>
+            <span>enyo</span>
+            <span class="seat-meta">2m</span>
+          </div>
+          <div class="seat-item">
+            <span class="status-dot waiting"></span>
+            <span>herdr-app</span>
+            <span class="seat-meta">4m</span>
+          </div>
+          <div class="seat-item">
+            <span class="status-dot done"></span>
+            <span>jarvis</span>
+            <span class="seat-meta">11m</span>
+          </div>
+          <div class="sidebar-title" style="margin-top:8px;">Topics · enyo</div>
+          <div class="seat-item">
+            <span class="status-dot working"></span>
+            <span># liquid-glass</span>
+            <span class="seat-meta">3</span>
+          </div>
+          <div class="seat-item">
+            <span class="status-dot done"></span>
+            <span># topics-rollout</span>
+            <span class="seat-meta">12</span>
+          </div>
+        </aside>
+
+        <main class="chat-pane">
+          <!-- Floating Header Crumb + Floating Glass Action Capsule -->
+          <div class="floating-header">
+            <div class="glass glass-pill header-crumb" data-glass-lens>
+              <span class="status-dot working"></span>
+              <span>agy · dev2306</span>
+              <span class="pill-tag">Liquid Glass v2</span>
+            </div>
+
+            <div class="glass glass-pill glass-interactive toolbar-capsule" data-glass-lens>
+              <button class="tb-btn" type="button" title="History">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M12 7.5v4.5l-3 0"/>
+                </svg>
+                <span class="tb-badge">1</span>
+              </button>
+              <button class="tb-btn dim" type="button" title="Search">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="6.5"/>
+                  <path d="M16 16l4 4"/>
+                </svg>
+              </button>
+              <button class="tb-btn" type="button" title="Bookmarks">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 4.5h10a1 1 0 0 1 1 1v14l-6-4-6 4v-14a1 1 0 0 1 1-1z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Scrollable Transcript -->
+          <div class="chat-scroll" id="chatScroll">
+            <div class="msg">
+              <div class="meta"><strong>agy</strong> · 19:14 · level 3, approved</div>
+              Scroll this transcript underneath the floating <code>[clock (1)] [search] [bookmark]</code> pill at the top-right and watch the text curve smoothly around the rounded glass perimeter.
+            </div>
+            <div class="msg user">
+              <div class="meta"><strong>You</strong> · 19:16</div>
+              Not bad as a first test — it also has that weird glass effect at the borders, can you replicate that pixel-perfect?
+            </div>
+            <div class="msg">
+              <div class="meta"><strong>agy</strong> · 19:22 · optical breakdown</div>
+              The iOS 26 <code>.glassEffect</code> border has four distinct layers working together:
+              <div class="code-card">1. 1px outer dark hairline   -> separates bright glass rim from #13162A ground
+2. Dual-arc Fresnel rim      -> top/top-left + bottom/bottom-right bright arcs
+3. Convex SDF Snell bevel    -> bends background pixels inward along capsule normal
+4. Tight frost (~5.5px blur) -> keeps "approved" silhouettes legible inside glass</div>
+            </div>
+            <div class="msg">
+              <div class="meta"><strong>enyo</strong> · 19:23 · CI 12/12 green</div>
+              Topics P0+P1 fixes are merged across <code>oh-my-pi#41</code>, <code>herdr#596</code>, <code>herdrup-desktop#743</code>, and <code>herdrup#957</code>. Scroll up &amp; down to test high-contrast badges passing behind the floating glass pills.
+            </div>
+            <div class="msg user">
+              <div class="meta"><strong>You</strong> · 19:24</div>
+              Can we drop <code>class="glass glass-pill"</code> onto any React/HTML component in Herdrup Desktop &amp; future web apps?
+            </div>
+            <div class="msg">
+              <div class="meta"><strong>agy</strong> · 19:25 · reusable primitive</div>
+              Yes — import <code>glass.css</code> once and add <code>class="glass glass-pill"</code> (plus optional <code>data-glass-lens</code> for automatic ResizeObserver SDF displacement in Chromium/WebView2). In macOS WKWebView (Wails), WebKit renders the dual-arc Fresnel bevel + tight frost natively, or we can layer a native macOS <code>NSGlassEffectView</code> behind transparent toolbar windows on macOS 26+.
+            </div>
+          </div>
+
+          <button class="glass glass-clear glass-pill glass-interactive floating-jump" id="jumpBtn" type="button" data-glass-lens>
+            ↓ Jump to latest · 3 new
+          </button>
+
+          <form class="glass glass-prominent floating-composer" id="composerForm" data-glass-lens>
+            <input type="text" id="composerInput" placeholder="Message agy… (Enter to append a live message behind the glass)" />
+            <button class="glass glass-tinted glass-interactive send-btn" type="submit">Send ↵</button>
+          </form>
+        </main>
+      </div>
+    </section>
+
+    <!-- Section 3: Reusable Swatch Sheet -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Reusable <code>@themartianapp/glass</code> Variants Over High-Contrast Text</h2>
+        <p>Single shared token sheet — drop onto pills, popovers, toolbars, and primary floating actions</p>
+      </div>
+      <div class="swatch-backdrop">
+        <div class="swatch-bg-text">
+          herdrup · level 3, approved · CI 12/12 · w6536a4e5b44342:p9Y · topics_enabled · glassEffect<br/>
+          dev2306 · enyo · agy · jarvis · SDF Snell meniscus · dual-arc Fresnel · #13162A · #7A6FF0
+        </div>
+        <div class="swatch-grid">
+          <div class="glass swatch" data-glass-lens>
+            <strong>.glass</strong>
+            <span>Default liquid card / popover</span>
+          </div>
+          <div class="glass glass-pill swatch pill" data-glass-lens>
+            <strong>.glass-pill</strong>
+            <span>Floating toolbar capsule</span>
+          </div>
+          <div class="glass glass-clear glass-pill swatch pill" data-glass-lens>
+            <strong>.glass-clear</strong>
+            <span>Ultra-light scroll badge</span>
+          </div>
+          <div class="glass glass-prominent swatch" data-glass-lens>
+            <strong>.glass-prominent</strong>
+            <span>High-legibility sheet / bar</span>
+          </div>
+          <div class="glass glass-tinted glass-pill glass-interactive swatch pill" data-glass-lens>
+            <strong>.glass-tinted</strong>
+            <span>Brand-tinted CTA pill</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+
+      // =====================================================================
+      // 1. Rounded-Rectangle SDF + Snell Convex Meniscus Math (shared by
+      //    both Live SVG-SDF DOM filters AND Universal Canvas2D Shader)
+      // =====================================================================
+      function roundedRectSDF(x, y, w, h, r) {
+        const hw = w * 0.5;
+        const hh = h * 0.5;
+        const cr = Math.min(r, hw, hh);
+        const bx = hw - cr;
+        const by = hh - cr;
+        const qx = Math.abs(x - hw) - bx;
+        const qy = Math.abs(y - hh) - by;
+        const ox = Math.max(qx, 0);
+        const oy = Math.max(qy, 0);
+        return Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - cr;
+      }
+
+      function snellMeniscusProfile(t, ior = 1.52) {
+        if (t >= 1) return 0;
+        const tc = Math.max(0.012, Math.min(1, t));
+        const u = 1 - tc;
+        const u3 = u * u * u;
+        const u4 = u3 * u;
+        const denom = Math.pow(Math.max(0.014, 1 - u4), 0.75);
+        const slope = Math.min(7.0, (u3 / denom) * 0.88);
+        const theta1 = Math.atan(slope);
+        const sinT2 = Math.min(0.999, Math.sin(theta1) / ior);
+        const theta2 = Math.asin(sinT2);
+        const rimEdge = Math.min(1, tc / 0.07);
+        const raw = Math.sin(theta1 - theta2) * Math.pow(u, 0.42) * (0.68 + 0.32 * rimEdge);
+        return Math.min(1, raw / 0.41);
+      }
+
+      function buildSDFDisplacementDataURL(width, height, radius, bevelPx = 22, ior = 1.52) {
+        const w = Math.max(12, Math.round(width));
+        const h = Math.max(12, Math.round(height));
+        const r = Math.min(Math.max(0, radius), w * 0.5, h * 0.5);
+        const bevel = Math.min(Math.max(4, bevelPx), Math.min(w, h) * 0.48);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        const img = ctx.createImageData(w, h);
+        const data = img.data;
+        const eps = 0.75;
+
+        for (let y = 0; y < h; y++) {
+          const py = y + 0.5;
+          for (let x = 0; x < w; x++) {
+            const px = x + 0.5;
+            const idx = (y * w + x) * 4;
+            const d = -roundedRectSDF(px, py, w, h, r);
+            if (d <= 0 || d >= bevel) {
+              data[idx] = 128;
+              data[idx + 1] = 128;
+              data[idx + 2] = 128;
+              data[idx + 3] = 255;
+              continue;
+            }
+            const gx = roundedRectSDF(px + eps, py, w, h, r) - roundedRectSDF(px - eps, py, w, h, r);
+            const gy = roundedRectSDF(px, py + eps, w, h, r) - roundedRectSDF(px, py - eps, w, h, r);
+            const gl = Math.hypot(gx, gy) || 1;
+            const nx = -gx / gl;
+            const ny = -gy / gl;
+            const mag = snellMeniscusProfile(d / bevel, ior);
+            data[idx] = Math.max(0, Math.min(255, Math.round(128 + nx * mag * 127)));
+            data[idx + 1] = Math.max(0, Math.min(255, Math.round(128 + ny * mag * 127)));
+            data[idx + 2] = 128;
+            data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        return canvas.toDataURL("image/png");
+      }
+
+      function supportsBackdropSVGFilter() {
+        const ua = navigator.userAgent || "";
+        const isChromium = /Chrome|Chromium|Edg\//.test(ua) && !/OPR/.test(ua);
+        const isWebKitOnly = /Safari/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua);
+        const isFirefox = /Firefox/.test(ua);
+        return isChromium && !isWebKitOnly && !isFirefox;
+      }
+
+      // =====================================================================
+      // 2. Live DOM SVG-SDF Controller (Chromium / Edge / WebView2)
+      // =====================================================================
+      function makeSVGEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        return el;
+      }
+
+      function createSDFFilterElement(id, width, height, mapDataURL, scale, dispersion) {
+        const filter = makeSVGEl("filter", {
+          id,
+          x: 0,
+          y: 0,
+          width,
+          height,
+          filterUnits: "userSpaceOnUse",
+          primitiveUnits: "userSpaceOnUse",
+          "color-interpolation-filters": "sRGB",
+        });
+
+        filter.appendChild(
+          makeSVGEl("feImage", {
+            href: mapDataURL,
+            x: 0,
+            y: 0,
+            width,
+            height,
+            preserveAspectRatio: "none",
+            result: "sdfMap",
+          })
+        );
+
+        if (dispersion > 0.005 && scale > 0.5) {
+          const sR = +(scale * (1 - dispersion)).toFixed(2);
+          const sG = +scale.toFixed(2);
+          const sB = +(scale * (1 + dispersion)).toFixed(2);
+
+          filter.appendChild(makeSVGEl("feDisplacementMap", {
+            in: "SourceGraphic", in2: "sdfMap", scale: sR,
+            xChannelSelector: "R", yChannelSelector: "G", result: "dR"
+          }));
+          filter.appendChild(makeSVGEl("feColorMatrix", {
+            in: "dR", type: "matrix",
+            values: "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0", result: "cR"
+          }));
+
+          filter.appendChild(makeSVGEl("feDisplacementMap", {
+            in: "SourceGraphic", in2: "sdfMap", scale: sG,
+            xChannelSelector: "R", yChannelSelector: "G", result: "dG"
+          }));
+          filter.appendChild(makeSVGEl("feColorMatrix", {
+            in: "dG", type: "matrix",
+            values: "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0", result: "cG"
+          }));
+
+          filter.appendChild(makeSVGEl("feDisplacementMap", {
+            in: "SourceGraphic", in2: "sdfMap", scale: sB,
+            xChannelSelector: "R", yChannelSelector: "G", result: "dB"
+          }));
+          filter.appendChild(makeSVGEl("feColorMatrix", {
+            in: "dB", type: "matrix",
+            values: "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0", result: "cB"
+          }));
+
+          filter.appendChild(makeSVGEl("feBlend", {
+            in: "cR", in2: "cG", mode: "screen", result: "cRG"
+          }));
+          filter.appendChild(makeSVGEl("feBlend", {
+            in: "cRG", in2: "cB", mode: "screen", result: "out"
+          }));
+        } else {
+          filter.appendChild(makeSVGEl("feDisplacementMap", {
+            in: "SourceGraphic", in2: "sdfMap", scale: +scale.toFixed(2),
+            xChannelSelector: "R", yChannelSelector: "G", result: "out"
+          }));
+        }
+
+        return filter;
+      }
+
+      const svgHost = makeSVGEl("svg", { id: "herdrup-glass-lens-svg", "aria-hidden": "true" });
+      svgHost.style.cssText = "position:fixed;width:0;height:0;overflow:hidden;pointer-events:none;z-index:-1;";
+      const svgDefs = makeSVGEl("defs");
+      svgHost.appendChild(svgDefs);
+      document.body.appendChild(svgHost);
+
+      const state = {
+        blur: 3.8,
+        bevelPx: 20,
+        refractScale: 38,
+        dispersion: 0.16,
+        alpha: 38,
+        rim: 0.92,
+        mode: "sdf",
+      };
+
+      const canSVGBackdrop = supportsBackdropSVGFilter();
+      const filterCache = new Map();
+      let filterSeq = 0;
+      const lensNodes = Array.from(document.querySelectorAll(".glass[data-glass-lens]"));
+
+      function getFilterFor(w, h, r) {
+        const rw = Math.max(12, Math.round(w));
+        const rh = Math.max(12, Math.round(h));
+        const rr = Math.round(Math.min(r, rw * 0.5, rh * 0.5));
+        // Scale bevel smoothly for smaller 46px toolbar pills vs 122px hero pill
+        const effBevel = Math.round(Math.min(state.bevelPx, Math.min(rw, rh) * 0.42));
+        const effScale = +(state.refractScale * Math.min(1, Math.min(rw, rh) / 76)).toFixed(1);
+        const key = `${rw}x${rh}r${rr}b${effBevel}s${effScale}d${state.dispersion}`;
+        if (filterCache.has(key)) return filterCache.get(key);
+        const id = `lg-sdf-${++filterSeq}`;
+        const url = buildSDFDisplacementDataURL(rw, rh, rr, effBevel, 1.52);
+        svgDefs.appendChild(createSDFFilterElement(id, rw, rh, url, effScale, state.dispersion));
+        filterCache.set(key, id);
+        return id;
+      }
+
+      function applyLensToNode(el) {
+        if (!canSVGBackdrop || state.mode !== "sdf" || state.refractScale <= 0) {
+          el.removeAttribute("data-glass-lens-active");
+          el.style.removeProperty("--glass-lens-url");
+          return;
+        }
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 12 || rect.height < 12) return;
+        const br = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+        const id = getFilterFor(rect.width, rect.height, br);
+        el.style.setProperty("--glass-lens-url", `url(#${id})`);
+        el.setAttribute("data-glass-lens-active", "true");
+      }
+
+      function rebuildAllLenses() {
+        svgDefs.innerHTML = "";
+        filterCache.clear();
+        lensNodes.forEach(applyLensToNode);
+        drawSDFPreview();
+      }
+
+      const ro = new ResizeObserver((entries) => {
+        for (const entry of entries) applyLensToNode(entry.target);
+      });
+      lensNodes.forEach((el) => ro.observe(el));
+
+      // Live SDF normal-map preview thumbnail
+      function drawSDFPreview() {
+        const cvs = document.getElementById("sdfPreview");
+        if (!cvs) return;
+        const ctx = cvs.getContext("2d");
+        const w = cvs.width;
+        const h = cvs.height;
+        const img = ctx.createImageData(w, h);
+        const dArr = img.data;
+        const r = h * 0.5;
+        const bevel = Math.min(h * 0.45, Math.max(4, state.bevelPx * (h / 122)));
+        const eps = 0.75;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const d = -roundedRectSDF(x + 0.5, y + 0.5, w, h, r);
+            if (d <= 0 || d >= bevel) {
+              dArr[idx] = 128; dArr[idx + 1] = 128; dArr[idx + 2] = 148; dArr[idx + 3] = 255;
+            } else {
+              const gx = roundedRectSDF(x + 0.5 + eps, y + 0.5, w, h, r) - roundedRectSDF(x + 0.5 - eps, y + 0.5, w, h, r);
+              const gy = roundedRectSDF(x + 0.5, y + 0.5 + eps, w, h, r) - roundedRectSDF(x + 0.5, y + 0.5 - eps, w, h, r);
+              const gl = Math.hypot(gx, gy) || 1;
+              const mag = snellMeniscusProfile(d / bevel, 1.52);
+              dArr[idx] = Math.round(128 + (-gx / gl) * mag * 127);
+              dArr[idx + 1] = Math.round(128 + (-gy / gl) * mag * 127);
+              dArr[idx + 2] = 180;
+              dArr[idx + 3] = 255;
+            }
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      // =====================================================================
+      // 3. Universal Per-Pixel Snell Optical Shader (Canvas2D — works
+      //    identically in Safari, WKWebView, Firefox, and Chrome!)
+      // =====================================================================
+      const shaderCanvas = document.getElementById("shaderCanvas");
+      const sCtx = shaderCanvas.getContext("2d", { willReadFrequently: true });
+      const bgOff = document.createElement("canvas");
+      const bgCtx = bgOff.getContext("2d", { willReadFrequently: true });
+      const blurOff = document.createElement("canvas");
+      const blurCtx = blurOff.getContext("2d", { willReadFrequently: true });
+
+      const shaderPill = { x: 56, y: 40, w: 356, h: 122 };
+      let shaderDPR = 1;
+      let shaderW = 600;
+      let shaderH = 230;
+      let bgSharpPixels = null;
+      let bgBlurPixels = null;
+
+      function renderShaderBackdrop() {
+        const rect = shaderCanvas.getBoundingClientRect();
+        shaderW = Math.max(360, Math.round(rect.width || 600));
+        shaderH = 230;
+        shaderDPR = Math.min(2, window.devicePixelRatio || 1);
+
+        shaderCanvas.width = Math.round(shaderW * shaderDPR);
+        shaderCanvas.height = Math.round(shaderH * shaderDPR);
+        bgOff.width = shaderCanvas.width;
+        bgOff.height = shaderCanvas.height;
+        blurOff.width = shaderCanvas.width;
+        blurOff.height = shaderCanvas.height;
+
+        const cw = bgOff.width;
+        const ch = bgOff.height;
+        bgCtx.save();
+        bgCtx.scale(shaderDPR, shaderDPR);
+
+        // Exact split background matching the owner's photo (#181C31 left card, #101322 right ground)
+        const seamX = shaderW * 0.79;
+        bgCtx.fillStyle = "#181c31";
+        bgCtx.fillRect(0, 0, seamX, shaderH);
+        bgCtx.fillStyle = "#101322";
+        bgCtx.fillRect(seamX, 0, shaderW - seamX, shaderH);
+
+        // Crisp text lines identical to the DOM stage
+        bgCtx.textBaseline = "top";
+        bgCtx.font = '400 38px -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif';
+        bgCtx.fillStyle = "#404660";
+        bgCtx.fillText("drup", 18, 12);
+        bgCtx.fillStyle = "#8a80eb";
+        bgCtx.fillText("glassEffect", 122, 12);
+        bgCtx.fillStyle = "#404660";
+        bgCtx.fillText("toolbar", 328, 12);
+
+        bgCtx.fillStyle = "#5c627c";
+        bgCtx.fillText("_merged for", 18, 60);
+        bgCtx.fillStyle = "#69c990";
+        bgCtx.fillText("CI 12/12", 268, 60);
+
+        bgCtx.fillStyle = "#8c93ac";
+        bgCtx.fillText("l 3, approved  ·  v1.3.28", 18, 108);
+
+        bgCtx.font = '400 25px -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif';
+        bgCtx.fillStyle = "#676e88";
+        bgCtx.fillText("drag capsule across text to test curved bevel bend", 18, 166);
+        bgCtx.restore();
+
+        bgSharpPixels = bgCtx.getImageData(0, 0, cw, ch);
+        rebuildShaderBlurredBackdrop();
+      }
+
+      function rebuildShaderBlurredBackdrop() {
+        const cw = blurOff.width;
+        const ch = blurOff.height;
+        blurCtx.clearRect(0, 0, cw, ch);
+        blurCtx.save();
+        const b = Math.max(0, state.blur * shaderDPR * 0.85);
+        blurCtx.filter = b > 0.1
+          ? `blur(${b.toFixed(1)}px) saturate(165%) brightness(1.08)`
+          : "saturate(165%) brightness(1.08)";
+        blurCtx.drawImage(bgOff, 0, 0);
+        blurCtx.restore();
+        bgBlurPixels = blurCtx.getImageData(0, 0, cw, ch);
+      }
+
+      function sampleBilinear(imgData, fx, fy, channel) {
+        const w = imgData.width;
+        const h = imgData.height;
+        const x = Math.max(0, Math.min(w - 1.001, fx));
+        const y = Math.max(0, Math.min(h - 1.001, fy));
+        const x0 = x | 0;
+        const y0 = y | 0;
+        const dx = x - x0;
+        const dy = y - y0;
+        const d = imgData.data;
+        const i00 = (y0 * w + x0) * 4 + channel;
+        const i10 = i00 + 4;
+        const i01 = i00 + w * 4;
+        const i11 = i01 + 4;
+        const top = d[i00] * (1 - dx) + d[i10] * dx;
+        const bot = d[i01] * (1 - dx) + d[i11] * dx;
+        return top * (1 - dy) + bot * dy;
+      }
+
+      function drawShaderFrame() {
+        if (!bgSharpPixels || !bgBlurPixels) return;
+        const cw = shaderCanvas.width;
+        const ch = shaderCanvas.height;
+        sCtx.drawImage(bgOff, 0, 0);
+
+        const px0 = shaderPill.x * shaderDPR;
+        const py0 = shaderPill.y * shaderDPR;
+        const pw = shaderPill.w * shaderDPR;
+        const ph = shaderPill.h * shaderDPR;
+        const pr = ph * 0.5;
+
+        const pad = Math.ceil(16 * shaderDPR);
+        const rx = Math.max(0, Math.floor(px0 - pad));
+        const ry = Math.max(0, Math.floor(py0 - pad));
+        const rw = Math.min(cw - rx, Math.ceil(pw + pad * 2));
+        const rh = Math.min(ch - ry, Math.ceil(ph + pad * 2));
+        if (rw <= 0 || rh <= 0) return;
+
+        // Soft ambient drop shadow under capsule
+        sCtx.save();
+        sCtx.shadowColor = "rgba(2, 4, 14, 0.58)";
+        sCtx.shadowBlur = 24 * shaderDPR;
+        sCtx.shadowOffsetY = 9 * shaderDPR;
+        sCtx.fillStyle = "rgba(10, 12, 24, 0.45)";
+        sCtx.beginPath();
+        sCtx.roundRect(px0, py0, pw, ph, pr);
+        sCtx.fill();
+        sCtx.restore();
+
+        const patch = sCtx.getImageData(rx, ry, rw, rh);
+        const out = patch.data;
+        const bevel = Math.min(ph * 0.46, Math.max(4, state.bevelPx * shaderDPR));
+        const refract = (state.mode === "sdf" ? state.refractScale : 0) * shaderDPR;
+        const disp = state.mode === "sdf" ? state.dispersion : 0;
+        const alpha = state.mode === "solid" ? 1 : state.alpha / 100;
+        const rimMult = state.mode === "solid" ? 0 : state.rim;
+        const eps = 0.75 * shaderDPR;
+
+        // Smoky dark-indigo tint color (#383D5E)
+        const tintR = 56, tintG = 61, tintB = 94;
+
+        for (let ly = 0; ly < rh; ly++) {
+          const gy = ry + ly;
+          const localY = gy - py0;
+          for (let lx = 0; lx < rw; lx++) {
+            const gx = rx + lx;
+            const localX = gx - px0;
+            const s = roundedRectSDF(localX, localY, pw, ph, pr);
+            const idx = (ly * rw + lx) * 4;
+
+            // Crisp 1px outer dark hairline outside glass perimeter
+            if (s > 0 && s <= 1.35 * shaderDPR && state.mode !== "solid") {
+              const hairAlpha = (1 - Math.min(1, Math.max(0, (s - 0.3 * shaderDPR) / (1.05 * shaderDPR)))) * 0.80;
+              out[idx] = Math.round(out[idx] * (1 - hairAlpha));
+              out[idx + 1] = Math.round(out[idx + 1] * (1 - hairAlpha));
+              out[idx + 2] = Math.round(out[idx + 2] * (1 - hairAlpha));
+              continue;
+            }
+            if (s > 0) continue;
+
+            const d = -s; // distance inward from border
+            const cov = Math.min(1, d / (1.1 * shaderDPR)); // anti-aliased edge coverage
+
+            let rC, gC, bC;
+            if (state.mode === "solid") {
+              rC = 38; gC = 42; bC = 69;
+            } else {
+              // Compute SDF inward normal & Snell meniscus displacement along curved border
+              let dxR = 0, dyR = 0, dxG = 0, dyG = 0, dxB = 0, dyB = 0;
+              let nx = 0, ny = 0;
+              let mag = 0;
+              if (d < bevel) {
+                const dgx = roundedRectSDF(localX + eps, localY, pw, ph, pr) - roundedRectSDF(localX - eps, localY, pw, ph, pr);
+                const dgy = roundedRectSDF(localX, localY + eps, pw, ph, pr) - roundedRectSDF(localX, localY - eps, pw, ph, pr);
+                const gl = Math.hypot(dgx, dgy) || 1;
+                nx = -dgx / gl;
+                ny = -dgy / gl;
+                mag = snellMeniscusProfile(d / bevel, 1.52);
+                const shift = mag * refract;
+                dxR = nx * shift * (1 - disp);
+                dyR = ny * shift * (1 - disp);
+                dxG = nx * shift;
+                dyG = ny * shift;
+                dxB = nx * shift * (1 + disp);
+                dyB = ny * shift * (1 + disp);
+              }
+
+              // Blend slightly sharper sampling right in the high-curvature rim so the curved
+              // refraction streaks stay glossy and liquid just like iOS .glassEffect!
+              const sharpMix = mag * 0.42;
+              const br = sampleBilinear(bgBlurPixels, gx + dxR, gy + dyR, 0);
+              const bg = sampleBilinear(bgBlurPixels, gx + dxG, gy + dyG, 1);
+              const bb = sampleBilinear(bgBlurPixels, gx + dxB, gy + dyB, 2);
+
+              if (sharpMix > 0.02) {
+                const sr = sampleBilinear(bgSharpPixels, gx + dxR, gy + dyR, 0);
+                const sg = sampleBilinear(bgSharpPixels, gx + dxG, gy + dyG, 1);
+                const sb = sampleBilinear(bgSharpPixels, gx + dxB, gy + dyB, 2);
+                rC = br * (1 - sharpMix) + sr * sharpMix;
+                gC = bg * (1 - sharpMix) + sg * sharpMix;
+                bC = bb * (1 - sharpMix) + sb * sharpMix;
+              } else {
+                rC = br; gC = bg; bC = bb;
+              }
+
+              // Smoky dark-indigo glass body tint
+              rC = rC * (1 - alpha) + tintR * alpha;
+              gC = gC * (1 - alpha) + tintG * alpha;
+              bC = bC * (1 - alpha) + tintB * alpha;
+
+              // Dual opposing curved specular Fresnel rim + soft inner glass sidewall bevel
+              if (d < bevel && rimMult > 0) {
+                // Polar Fresnel highlight: delicate cool-lavender rim matching iOS .glassEffect
+                const vertWeight = Math.abs(ny);
+                const diagBoost = Math.max(0, (-nx * 0.30 + ny * 0.55));
+                const arcGain = (0.20 + 0.72 * Math.pow(vertWeight, 0.9) + 0.12 * diagBoost) * rimMult;
+
+                // 1. Crisp 1.3px outer specular rim line
+                const crispRim = Math.exp(-Math.pow((d - 0.85 * shaderDPR) / (0.95 * shaderDPR), 2)) * 0.36 * arcGain;
+                // 2. Soft 4.2px frosted inner sidewall glow (glass thickness)
+                const softWall = Math.exp(-d / (4.4 * shaderDPR)) * 0.105 * (0.42 + 0.58 * vertWeight) * rimMult;
+                const specR = (crispRim * 222 + softWall * 208);
+                const specG = (crispRim * 228 + softWall * 216);
+                const specB = (crispRim * 252 + softWall * 244);
+
+                rC = Math.min(255, rC + specR);
+                gC = Math.min(255, gC + specG);
+                bC = Math.min(255, bC + specB);
+              }
+            }
+
+            // Anti-aliased composite onto background
+            out[idx] = Math.round(out[idx] * (1 - cov) + rC * cov);
+            out[idx + 1] = Math.round(out[idx + 1] * (1 - cov) + gC * cov);
+            out[idx + 2] = Math.round(out[idx + 2] * (1 - cov) + bC * cov);
+          }
+        }
+
+        sCtx.putImageData(patch, rx, ry);
+
+        // Draw crisp foreground icons + red "1" badge matching the owner's photo
+        sCtx.save();
+        sCtx.scale(shaderDPR, shaderDPR);
+        const cx1 = shaderPill.x + 70;
+        const cx2 = shaderPill.x + shaderPill.w * 0.5;
+        const cx3 = shaderPill.x + shaderPill.w - 70;
+        const cy = shaderPill.y + shaderPill.h * 0.5;
+
+        // Clock icon
+        sCtx.strokeStyle = "#edf0fa";
+        sCtx.lineWidth = 3.6;
+        sCtx.lineCap = "round";
+        sCtx.lineJoin = "round";
+        sCtx.beginPath();
+        sCtx.arc(cx1, cy, 18.5, 0, Math.PI * 2);
+        sCtx.stroke();
+        sCtx.beginPath();
+        sCtx.moveTo(cx1, cy - 10);
+        sCtx.lineTo(cx1, cy);
+        sCtx.lineTo(cx1 - 7.5, cy);
+        sCtx.stroke();
+
+        // Red notification badge "1"
+        const bx = cx1 + 22;
+        const by = cy - 22;
+        sCtx.fillStyle = "#ff443d";
+        sCtx.beginPath();
+        sCtx.arc(bx, by, 20, 0, Math.PI * 2);
+        sCtx.fill();
+        sCtx.fillStyle = "#ffffff";
+        sCtx.font = '600 25px -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, sans-serif';
+        sCtx.textAlign = "center";
+        sCtx.textBaseline = "middle";
+        sCtx.fillText("1", bx, by + 1);
+
+        // Search icon (soft dim slate)
+        sCtx.strokeStyle = "#9ca2bc";
+        sCtx.lineWidth = 3.9;
+        sCtx.beginPath();
+        sCtx.arc(cx2 - 3, cy - 3, 13.5, 0, Math.PI * 2);
+        sCtx.stroke();
+        sCtx.beginPath();
+        sCtx.moveTo(cx2 + 7, cy + 7);
+        sCtx.lineTo(cx2 + 17, cy + 17);
+        sCtx.stroke();
+
+        // Bookmark icon
+        sCtx.strokeStyle = "#edf0fa";
+        sCtx.lineWidth = 3.7;
+        sCtx.beginPath();
+        sCtx.moveTo(cx3 - 11.5, cy - 17);
+        sCtx.lineTo(cx3 + 11.5, cy - 17);
+        sCtx.quadraticCurveTo(cx3 + 13.5, cy - 17, cx3 + 13.5, cy - 15);
+        sCtx.lineTo(cx3 + 13.5, cy + 17.5);
+        sCtx.lineTo(cx3, cy + 8.5);
+        sCtx.lineTo(cx3 - 13.5, cy + 17.5);
+        sCtx.lineTo(cx3 - 13.5, cy - 15);
+        sCtx.quadraticCurveTo(cx3 - 13.5, cy - 17, cx3 - 11.5, cy - 17);
+        sCtx.closePath();
+        sCtx.stroke();
+        sCtx.restore();
+      }
+
+      // =====================================================================
+      // 4. Drag Interactions (synced optional — drag either pill freely!)
+      // =====================================================================
+      const domStage = document.getElementById("domStage");
+      const domPill = document.getElementById("domPill");
+      let domDrag = null;
+
+      domPill.addEventListener("pointerdown", (e) => {
+        domPill.setPointerCapture(e.pointerId);
+        domDrag = {
+          startX: e.clientX,
+          startY: e.clientY,
+          origL: domPill.offsetLeft,
+          origT: domPill.offsetTop,
+        };
+      });
+      domPill.addEventListener("pointermove", (e) => {
+        if (!domDrag) return;
+        const maxL = domStage.clientWidth - domPill.offsetWidth - 8;
+        const maxT = domStage.clientHeight - domPill.offsetHeight - 8;
+        const nextL = Math.max(8, Math.min(maxL, domDrag.origL + (e.clientX - domDrag.startX)));
+        const nextT = Math.max(8, Math.min(maxT, domDrag.origT + (e.clientY - domDrag.startY)));
+        domPill.style.left = `${nextL}px`;
+        domPill.style.top = `${nextT}px`;
+      });
+      domPill.addEventListener("pointerup", () => { domDrag = null; });
+      domPill.addEventListener("pointercancel", () => { domDrag = null; });
+
+      let shDrag = null;
+      shaderCanvas.addEventListener("pointerdown", (e) => {
+        const r = shaderCanvas.getBoundingClientRect();
+        const x = e.clientX - r.left;
+        const y = e.clientY - r.top;
+        shaderCanvas.setPointerCapture(e.pointerId);
+        shDrag = { ox: x - shaderPill.x, oy: y - shaderPill.y };
+      });
+      shaderCanvas.addEventListener("pointermove", (e) => {
+        if (!shDrag) return;
+        const r = shaderCanvas.getBoundingClientRect();
+        const x = e.clientX - r.left;
+        const y = e.clientY - r.top;
+        shaderPill.x = Math.max(8, Math.min(shaderW - shaderPill.w - 8, x - shDrag.ox));
+        shaderPill.y = Math.max(8, Math.min(shaderH - shaderPill.h - 8, y - shDrag.oy));
+        drawShaderFrame();
+      });
+      shaderCanvas.addEventListener("pointerup", () => { shDrag = null; });
+      shaderCanvas.addEventListener("pointercancel", () => { shDrag = null; });
+
+      // =====================================================================
+      // 5. Delegated Pointer Glint + UI Controls + Chat Composer
+      // =====================================================================
+      document.addEventListener("pointermove", (event) => {
+        const target = event.target instanceof Element ? event.target.closest(".glass-interactive") : null;
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        target.style.setProperty("--gx", `${Math.round(event.clientX - rect.left)}px`);
+        target.style.setProperty("--gy", `${Math.round(event.clientY - rect.top)}px`);
+      }, { passive: true });
+
+      const rootEl = document.documentElement;
+      const badge = document.getElementById("engineBadge");
+      const domStageNote = document.getElementById("domStageNote");
+      if (canSVGBackdrop) {
+        badge.textContent = "Chromium Live SVG-SDF Refraction Active";
+      } else {
+        badge.textContent = "WebKit / Non-Chromium (Stage A: CSS Bevel · Stage B: Full Snell Shader)";
+        badge.classList.add("webkit");
+        domStageNote.textContent = "CSS dual-arc bevel + frost (WebKit ignores SVG url() in backdrop-filter; see Stage B for full Snell optics)";
+      }
+
+      document.querySelectorAll(".seg button[data-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".seg button[data-mode]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.mode = btn.dataset.mode;
+          rootEl.dataset.glassMode = state.mode;
+          rebuildAllLenses();
+          drawShaderFrame();
+        });
+      });
+
+      const glintToggle = document.getElementById("glintToggle");
+      glintToggle.addEventListener("click", () => {
+        const next = rootEl.dataset.glassGlint === "on" ? "off" : "on";
+        rootEl.dataset.glassGlint = next;
+        glintToggle.textContent = `Glint: ${next === "on" ? "On" : "Off"}`;
+      });
+
+      const rtToggle = document.getElementById("rtToggle");
+      rtToggle.addEventListener("click", () => {
+        const next = rootEl.dataset.reducedTransparency === "on" ? "off" : "on";
+        rootEl.dataset.reducedTransparency = next;
+        rtToggle.textContent = `Reduced Transp: ${next === "on" ? "On" : "Off"}`;
+      });
+
+      document.getElementById("copyBtn").addEventListener("click", async (e) => {
+        const css = document.getElementById("herdrup-glass-css").textContent.trim();
+        try {
+          await navigator.clipboard.writeText(css);
+          e.target.textContent = "Copied glass.css ✓";
+          setTimeout(() => { e.target.textContent = "Copy glass.css"; }, 1600);
+        } catch {
+          e.target.textContent = "Copy failed (select from source)";
+        }
+      });
+
+      function bindSlider(id, valId, fmt, onChange) {
+        const el = document.getElementById(id);
+        const out = document.getElementById(valId);
+        el.addEventListener("input", () => {
+          const v = parseFloat(el.value);
+          out.textContent = fmt(v);
+          onChange(v);
+        });
+      }
+
+      bindSlider("slBlur", "valBlur", (v) => `${v}px`, (v) => {
+        state.blur = v;
+        rootEl.style.setProperty("--glass-blur", `${v}px`);
+        rebuildShaderBlurredBackdrop();
+        drawShaderFrame();
+      });
+      bindSlider("slBevel", "valBevel", (v) => `${v}px`, (v) => {
+        state.bevelPx = v;
+        rebuildAllLenses();
+        drawShaderFrame();
+      });
+      bindSlider("slRefract", "valRefract", (v) => `${v}`, (v) => {
+        state.refractScale = v;
+        rebuildAllLenses();
+        drawShaderFrame();
+      });
+      bindSlider("slDisp", "valDisp", (v) => `${v}%`, (v) => {
+        state.dispersion = v / 100;
+        rebuildAllLenses();
+        drawShaderFrame();
+      });
+      bindSlider("slAlpha", "valAlpha", (v) => `${v}%`, (v) => {
+        state.alpha = v;
+        rootEl.style.setProperty("--glass-alpha", `${v}%`);
+        drawShaderFrame();
+      });
+      bindSlider("slRim", "valRim", (v) => `${v}%`, (v) => {
+        state.rim = v / 100;
+        rootEl.style.setProperty("--glass-rim-strength", String(v / 100));
+        drawShaderFrame();
+      });
+
+      // Chat composer & jump button
+      const chatScroll = document.getElementById("chatScroll");
+      document.getElementById("jumpBtn").addEventListener("click", () => {
+        chatScroll.scrollTo({ top: chatScroll.scrollHeight, behavior: "smooth" });
+      });
+      document.getElementById("composerForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("composerInput");
+        const text = inp.value.trim();
+        if (!text) return;
+        const msg = document.createElement("div");
+        msg.className = "msg user";
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.innerHTML = "<strong>You</strong> · just now";
+        const body = document.createElement("div");
+        body.textContent = text;
+        msg.appendChild(meta);
+        msg.appendChild(body);
+        chatScroll.appendChild(msg);
+        inp.value = "";
+        chatScroll.scrollTo({ top: chatScroll.scrollHeight, behavior: "smooth" });
+      });
+
+      window.addEventListener("resize", () => {
+        renderShaderBackdrop();
+        drawShaderFrame();
+      });
+
+      // Boot
+      rebuildAllLenses();
+      renderShaderBackdrop();
+      drawShaderFrame();
+      chatScroll.scrollTop = 58;
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+/* ==========================================================================
+   @themartianapp/glass — Apple Liquid-Glass Surface Primitives
+   Drop-in, framework-free CSS layer calibrated to iOS 26 .glassEffect optics:
+     1. Crisp outer 1px dark hairline separating glass rim from dark ground
+     2. Dual opposing curved specular Fresnel arcs (top/top-left + bottom/bottom-right)
+     3. Soft frosted inner glass sidewall thickness (inset bevel shadows)
+     4. Tight optical frost (keeps background silhouettes subtly legible)
+     5. Progressive Rounded-Rect SDF Snell border refraction (via @themartianapp/glass/lens
+        in Chromium / Edge / WebView2; graceful dual-arc bevel + frost in WebKit / Safari)
+
+   Pseudo-element discipline:
+     - `.glass` uses ONLY `::after` for the dual-arc Fresnel rim so host components
+       can freely use `::before` (e.g. sliding tab-bar indicators).
+     - `.glass-interactive` optionally uses `::before` for pointer-tracking glint
+       when `[data-glass-glint="on"]` is enabled.
+
+   Usage:
+     @import "@themartianapp/glass/glass.css";
+
+     <div class="glass">...</div>
+     <div class="glass glass-pill" data-glass-lens>...</div>
+     <button class="glass glass-clear glass-pill glass-interactive" data-glass-lens>Jump</button>
+     <button class="glass glass-tinted glass-pill glass-interactive">Send</button>
+   ========================================================================== */
+
+@layer glass {
+  :root {
+    /* Core optical defaults — calibrated to iOS .glassEffect over dark ground */
+    --glass-blur: 3.8px;
+    --glass-saturate: 160%;
+    --glass-brightness: 1.07;
+
+    /* Smoky dark-indigo glass body (override --glass-base / --glass-tint per app) */
+    --glass-base: #363b5a;
+    --glass-tint: var(--color-brand, #7a6ff0);
+    --glass-alpha: 38%;
+    --glass-clear-alpha: 26%;
+    --glass-prominent-alpha: 60%;
+    --glass-tinted-alpha: 68%;
+
+    /* Outer dark hairline + dual-arc specular rim + inner bevel thickness */
+    --glass-rim-strength: 0.92;
+    --glass-outer-hairline: rgba(0, 0, 0, 0.80);
+    --glass-rim-peak: rgba(226, 232, 255, 0.48);
+    --glass-rim-strong: rgba(212, 220, 252, 0.36);
+    --glass-rim-soft: rgba(190, 202, 240, 0.12);
+    --glass-bevel-top: rgba(220, 228, 255, 0.20);
+    --glass-bevel-bottom: rgba(214, 222, 255, 0.22);
+    --glass-bevel-ambient: rgba(190, 202, 245, 0.06);
+    --glass-glint-color: rgba(232, 238, 255, 0.20);
+
+    /* Elevation shadows */
+    --glass-shadow:
+      0 14px 34px -10px rgba(3, 5, 16, 0.65),
+      0 3px 10px -2px rgba(3, 5, 16, 0.44);
+    --glass-shadow-sm:
+      0 8px 22px -6px rgba(3, 5, 16, 0.56),
+      0 2px 6px -1px rgba(3, 5, 16, 0.36);
+
+    /* Solid fallback surface (used for reduced-transparency & solid mode) */
+    --glass-fallback-bg: var(--color-surface-raised, #262a45);
+    --glass-fallback-border: var(--color-hairline, #2e3358);
+
+    /* Motion */
+    --glass-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --glass-duration: 180ms;
+  }
+
+  /* Optional light-theme override for light apps */
+  [data-theme="light"] {
+    --glass-base: #ffffff;
+    --glass-alpha: 56%;
+    --glass-clear-alpha: 38%;
+    --glass-prominent-alpha: 78%;
+    --glass-tinted-alpha: 76%;
+    --glass-brightness: 1.02;
+    --glass-outer-hairline: rgba(15, 23, 42, 0.18);
+    --glass-rim-peak: rgba(255, 255, 255, 0.96);
+    --glass-rim-strong: rgba(255, 255, 255, 0.78);
+    --glass-rim-soft: rgba(255, 255, 255, 0.28);
+    --glass-bevel-top: rgba(255, 255, 255, 0.62);
+    --glass-bevel-bottom: rgba(255, 255, 255, 0.44);
+    --glass-bevel-ambient: rgba(255, 255, 255, 0.18);
+    --glass-glint-color: rgba(255, 255, 255, 0.52);
+    --glass-shadow:
+      0 14px 34px -10px rgba(15, 23, 42, 0.16),
+      0 2px 8px -2px rgba(15, 23, 42, 0.09);
+    --glass-shadow-sm:
+      0 8px 20px -6px rgba(15, 23, 42, 0.14),
+      0 2px 6px -1px rgba(15, 23, 42, 0.08);
+  }
+
+  /* Base Liquid-Glass surface */
+  .glass {
+    --_glass-fill: color-mix(in srgb, var(--glass-base) var(--glass-alpha), transparent);
+    --_glass-blur: var(--glass-blur);
+    position: relative;
+    isolation: isolate;
+    background:
+      linear-gradient(
+        180deg,
+        rgba(225, 232, 255, 0.08) 0%,
+        rgba(225, 232, 255, 0.015) 26%,
+        rgba(10, 13, 28, 0.04) 55%,
+        rgba(220, 228, 255, 0.07) 100%
+      ),
+      var(--_glass-fill);
+    -webkit-backdrop-filter:
+      blur(var(--_glass-blur))
+      saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+    backdrop-filter:
+      blur(var(--_glass-blur))
+      saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+    box-shadow:
+      0 0 0 1px var(--glass-outer-hairline),
+      inset 0 0 0 1px rgba(220, 228, 255, 0.07),
+      inset 0 1.5px 3px var(--glass-bevel-top),
+      inset 0 -2px 4px var(--glass-bevel-bottom),
+      inset 0 3px 5px -2px rgba(230, 236, 255, 0.12),
+      inset 0 -3px 6px -2px rgba(225, 232, 255, 0.15),
+      inset 0 0 11px var(--glass-bevel-ambient),
+      var(--glass-shadow);
+    border: 0;
+  }
+
+  /* Chromium / Edge / WebView2 progressive SDF Snell border refraction:
+     Displace sharp backdrop FIRST, then apply tight optical frost */
+  .glass[data-glass-lens-active="true"] {
+    backdrop-filter:
+      var(--glass-lens-url)
+      blur(var(--_glass-blur))
+      saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+  }
+
+  /* Dual opposing specular Fresnel rim arcs (top/top-left + bottom/bottom-right).
+     Lives on ::after so ::before stays free for host components (e.g. sliding tab pills). */
+  .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.35px;
+    pointer-events: none;
+    z-index: 4;
+    opacity: var(--glass-rim-strength);
+    background:
+      conic-gradient(
+        from 0deg at 50% 50%,
+        var(--glass-rim-peak) 0deg,
+        var(--glass-rim-strong) 42deg,
+        var(--glass-rim-soft) 88deg,
+        var(--glass-rim-strong) 138deg,
+        var(--glass-rim-peak) 184deg,
+        var(--glass-rim-strong) 226deg,
+        var(--glass-rim-soft) 272deg,
+        var(--glass-rim-peak) 318deg,
+        var(--glass-rim-peak) 360deg
+      );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+  }
+
+  .glass-pill {
+    border-radius: 9999px;
+  }
+
+  .glass-clear {
+    --_glass-fill: color-mix(in srgb, var(--glass-base) var(--glass-clear-alpha), transparent);
+    --_glass-blur: calc(var(--glass-blur) * 0.85);
+    box-shadow:
+      0 0 0 1px var(--glass-outer-hairline),
+      inset 0 0 0 1px rgba(220, 228, 255, 0.06),
+      inset 0 1.5px 3px var(--glass-bevel-top),
+      inset 0 -2px 4px var(--glass-bevel-bottom),
+      inset 0 0 10px var(--glass-bevel-ambient),
+      var(--glass-shadow-sm);
+  }
+
+  .glass-prominent {
+    --_glass-fill: color-mix(in srgb, var(--glass-base) var(--glass-prominent-alpha), transparent);
+    --_glass-blur: calc(var(--glass-blur) * 1.65);
+  }
+
+  .glass-tinted {
+    --_glass-fill: color-mix(in srgb, var(--glass-tint) var(--glass-tinted-alpha), transparent);
+    color: var(--color-on-accent, #ffffff);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.56),
+      inset 0 1.5px 3px rgba(255, 255, 255, 0.42),
+      inset 0 -2px 4px rgba(255, 255, 255, 0.24),
+      inset 0 0 12px rgba(255, 255, 255, 0.12),
+      0 10px 26px -8px color-mix(in srgb, var(--glass-tint) 56%, rgba(0, 0, 0, 0.56));
+  }
+
+  .glass-tinted::after {
+    background:
+      conic-gradient(
+        from 0deg at 50% 50%,
+        rgba(255, 255, 255, 0.72) 0deg,
+        rgba(255, 255, 255, 0.42) 45deg,
+        rgba(255, 255, 255, 0.16) 90deg,
+        rgba(255, 255, 255, 0.46) 140deg,
+        rgba(255, 255, 255, 0.66) 184deg,
+        rgba(255, 255, 255, 0.40) 228deg,
+        rgba(255, 255, 255, 0.18) 270deg,
+        rgba(255, 255, 255, 0.68) 320deg,
+        rgba(255, 255, 255, 0.72) 360deg
+      );
+  }
+
+  /* Interactive glass: tactile lift + optional delegated cursor glint */
+  .glass-interactive {
+    cursor: pointer;
+    transition:
+      transform var(--glass-duration) var(--glass-ease),
+      background-color var(--glass-duration) var(--glass-ease),
+      box-shadow var(--glass-duration) var(--glass-ease),
+      filter var(--glass-duration) var(--glass-ease);
+  }
+  .glass-interactive:hover {
+    filter: brightness(1.06);
+  }
+  .glass-interactive:active {
+    transform: scale(0.98);
+  }
+
+  [data-glass-glint="on"] .glass-interactive::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0;
+    background: radial-gradient(
+      140px circle at var(--gx, 50%) var(--gy, 20%),
+      var(--glass-glint-color),
+      transparent 70%
+    );
+    transition: opacity 180ms var(--glass-ease);
+  }
+  [data-glass-glint="on"] .glass-interactive:hover::before {
+    opacity: 1;
+  }
+
+  /* Mode: CSS Bevel Only (explicitly disable SVG SDF lens) */
+  [data-glass-mode="bevel"] .glass[data-glass-lens-active="true"] {
+    backdrop-filter:
+      blur(var(--_glass-blur))
+      saturate(var(--glass-saturate))
+      brightness(var(--glass-brightness));
+  }
+
+  /* Accessibility & low-GPU fallback: Reduced Transparency or explicit solid mode */
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      background: var(--glass-fallback-bg);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border: 1px solid var(--glass-fallback-border);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+    .glass-tinted {
+      background: var(--glass-tint);
+      border-color: transparent;
+    }
+    .glass::after,
+    [data-glass-glint="on"] .glass-interactive::before {
+      display: none;
+    }
+  }
+
+  [data-glass-mode="solid"] .glass,
+  [data-reduced-transparency="on"] .glass {
+    background: var(--glass-fallback-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid var(--glass-fallback-border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  }
+  [data-glass-mode="solid"] .glass-tinted,
+  [data-reduced-transparency="on"] .glass-tinted {
+    background: var(--glass-tint);
+    border-color: transparent;
+  }
+  [data-glass-mode="solid"] .glass::after,
+  [data-reduced-transparency="on"] .glass::after,
+  [data-glass-mode="solid"] .glass-interactive::before,
+  [data-reduced-transparency="on"] .glass-interactive::before {
+    display: none;
+  }
+}

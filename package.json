@@ -1,0 +1,53 @@
+{
+  "name": "@themartianapp/glass",
+  "version": "0.1.0",
+  "description": "Framework-free Apple Liquid Glass CSS primitives and SDF Snell border refraction engine for web and desktop webviews.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./glass.css": "./glass.css",
+    "./lens": {
+      "types": "./lens.d.ts",
+      "import": "./lens.js"
+    },
+    "./glint": {
+      "types": "./glint.d.ts",
+      "import": "./glint.js"
+    }
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "files": [
+    "glass.css",
+    "index.js",
+    "index.d.ts",
+    "lens.js",
+    "lens.d.ts",
+    "glint.js",
+    "glint.d.ts",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "bun test"
+  },
+  "keywords": [
+    "liquid-glass",
+    "glassmorphism",
+    "sdf",
+    "refraction",
+    "css",
+    "webview"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/themartianapp/glass.git"
+  }
+}
